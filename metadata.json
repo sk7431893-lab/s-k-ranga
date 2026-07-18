@@ -1,0 +1,8 @@
+{
+  "name": "Neon Grid Lock",
+  "description": "An immersive 500-level cyberpunk puzzle game featuring progressive grid sizes (4x4 to 6x6) and dynamic seed-generated laser network routing tasks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
