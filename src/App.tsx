@@ -39,7 +39,8 @@ import {
   LogOut,
   Database,
   Check,
-  CheckSquare
+  CheckSquare,
+  X
 } from 'lucide-react';
 
 // ==========================================
@@ -82,12 +83,12 @@ interface DailyMission {
 }
 
 const MISSION_TEMPLATES = [
-  { type: 'clear_levels', description: 'Clear 3 levels', target: 3, reward: 2 },
-  { type: 'earn_credits', description: 'Earn 300 Credits', target: 300, reward: 2 },
-  { type: 'perfect_levels', description: 'Perfect clear 1 level', target: 1, reward: 3 },
-  { type: 'spend_credits', description: 'Spend 100 Credits', target: 100, reward: 2 },
-  { type: 'make_moves', description: 'Make 80 tile rotations', target: 80, reward: 2 },
-  { type: 'convert_gold', description: 'Acquire 1 Gold (AU)', target: 1, reward: 4 },
+  { type: 'clear_levels', description: 'Clear 10 highly-complex levels', target: 10, reward: 25 },
+  { type: 'earn_credits', description: 'Amass 1500 system credits', target: 1500, reward: 20 },
+  { type: 'perfect_levels', description: 'Secure perfect synchrony on 5 levels', target: 5, reward: 30 },
+  { type: 'spend_credits', description: 'Reinvest 800 credits in upgrades', target: 800, reward: 15 },
+  { type: 'make_moves', description: 'Perform 350 tactical grid alignments', target: 350, reward: 20 },
+  { type: 'convert_gold', description: 'Acquire 3 Pure Gold (AU) elements', target: 3, reward: 35 },
 ];
 
 const generateMissions = (): DailyMission[] => {
@@ -675,12 +676,16 @@ function generatePath(
   start: {r: number; c: number},
   end: {r: number; c: number},
   gridSize: number,
-  rand: () => number
+  rand: () => number,
+  complexityTier: number = 0
 ): {r: number; c: number}[] {
   let attempts = 0;
-  const minLength = gridSize === 4 ? 6 : gridSize === 5 ? 8 : 10;
+  // Increase minLength with complexityTier to force longer, more winding, complex paths!
+  const lengthBonus = Math.min(6, complexityTier);
+  const minLength = (gridSize === 4 ? 6 : gridSize === 5 ? 8 : 10) + lengthBonus;
+  const maxAttempts = 80 + Math.min(120, complexityTier * 15);
   
-  while (attempts < 80) {
+  while (attempts < maxAttempts) {
     attempts++;
     const path: {r: number; c: number}[] = [];
     const visited = new Set<string>();
@@ -743,17 +748,21 @@ function generatePath(
   return fallbackPath;
 }
 
-function generateProceduralLevel(id: number): Level {
-  const rand = createRandom(id * 177 + 53);
+function generateProceduralLevel(id: number, clearedCount: number = 0): Level {
+  const complexityTier = Math.floor(clearedCount / 3);
+  const rand = createRandom(id * 177 + 53 + complexityTier * 997);
   
-  // Determine grid size based on difficulty/level progression
-  // Levels 1-10: 4x4 (Handcrafted)
-  // Levels 11-40: 4x4
-  // Levels 41-100: 5x5
-  // Levels 101-500: 6x6
+  // Determine grid size based on difficulty/level progression & complexityTier
+  const effectiveId = id + complexityTier * 15;
+  
   let gridSize = 4;
-  if (id > 40 && id <= 100) gridSize = 5;
-  else if (id > 100) gridSize = 6;
+  if (effectiveId > 40 && effectiveId <= 100) gridSize = 5;
+  else if (effectiveId > 100) gridSize = 6;
+  
+  // For higher complexity tiers, grow grid size up to 8x8
+  if (complexityTier >= 6) {
+    gridSize = Math.min(8, 6 + Math.floor((complexityTier - 6) / 2));
+  }
   
   // Helper to determine border endpoints
   const startSide = Math.floor(rand() * 4);
@@ -800,7 +809,7 @@ function generateProceduralLevel(id: number): Level {
   const powerSource = { row: start.r, col: start.c, direction: powerSourceDir };
   const endCore = { row: end.r, col: end.c, direction: endCoreDir };
   
-  const path = generatePath(start, end, gridSize, rand);
+  const path = generatePath(start, end, gridSize, rand, complexityTier);
   const pathTiles: Record<string, { type: 'S' | 'L' | 'T'; solRotation: number }> = {};
   
   const getDir = (a: {r: number; c: number}, b: {r: number; c: number}): number => {
@@ -846,8 +855,9 @@ function generateProceduralLevel(id: number): Level {
       else if ((p1 === 3 && p2 === 0) || (p1 === 0 && p2 === 3)) solRotation = 3;
     }
     
-    // De-collect and use T for advanced levels
-    if (id > 20 && rand() > 0.6) {
+    // De-collect and use T for advanced levels (T-junctions are more frequent at higher complexity)
+    const tChance = Math.max(0.15, 0.6 - complexityTier * 0.08);
+    if ((effectiveId > 20 || complexityTier > 0) && rand() > tChance) {
       type = 'T';
       for (let r = 0; r < 4; r++) {
         const ports = new Set([(r + 3) % 4, r, (r + 1) % 4]);
@@ -871,7 +881,10 @@ function generateProceduralLevel(id: number): Level {
         const rotation = (solRotation + scramble) % 4;
         tiles.push({ row: r, col: c, type, rotation, solRotation });
       } else {
-        const typePool: ('S' | 'L' | 'T')[] = id > 60 ? ['S', 'L', 'L', 'S'] : ['S', 'L', 'T'];
+        // More complex non-path elements at higher effective difficulty / complexity tier
+        const typePool: ('S' | 'L' | 'T')[] = (effectiveId > 60 || complexityTier > 1) 
+          ? ['S', 'L', 'T', 'T', 'L', 'S'] 
+          : ['S', 'L', 'T'];
         const type = typePool[Math.floor(rand() * typePool.length)];
         const rotation = Math.floor(rand() * 4);
         tiles.push({ row: r, col: c, type, rotation });
@@ -895,7 +908,7 @@ function generateProceduralLevel(id: number): Level {
   const name = `${prefixes[Math.floor(rand() * prefixes.length)]} ${suffixes[Math.floor(rand() * suffixes.length)]}`;
   
   const pathLengthFactor = Math.floor(path.length * 1.3);
-  const difficultyAddition = Math.min(10, Math.floor(id / 50)); 
+  const difficultyAddition = Math.min(15, Math.floor(effectiveId / 50) + complexityTier); 
   const minMoves = Math.max(6, pathLengthFactor + difficultyAddition);
   
   return {
@@ -909,15 +922,16 @@ function generateProceduralLevel(id: number): Level {
   };
 }
 
-function getLevel(id: number): Level {
+function getLevel(id: number, clearedCount: number = 0): Level {
   const handCrafted = LEVELS.find(l => l.id === id);
-  if (handCrafted) {
+  // If player cleared 3+ levels, upgrade tutorial handcrafted to fully random complex procedural levels
+  if (handCrafted && clearedCount < 3) {
     return {
       ...handCrafted,
       gridSize: 4 // Handcrafted are all 4x4
     };
   }
-  return generateProceduralLevel(id);
+  return generateProceduralLevel(id, clearedCount);
 }
 
 // ==========================================
@@ -1086,6 +1100,8 @@ export default function App() {
   const [dailyMissions, setDailyMissions] = useState<DailyMission[]>([]);
   const [lastMissionsReset, setLastMissionsReset] = useState<number>(0);
   const [showMissions, setShowMissions] = useState<boolean>(true);
+  const [showDailyPopup, setShowDailyPopup] = useState<boolean>(false);
+  const [dailyPopupDismissed, setDailyPopupDismissed] = useState<boolean>(false);
   const [showRestartConfirm, setShowRestartConfirm] = useState<boolean>(false);
   const [tutorialStep, setTutorialStep] = useState<number>(0);
   const [screenShake, setScreenShake] = useState<boolean>(false);
@@ -1096,13 +1112,31 @@ export default function App() {
   const backgroundTimerRef = useRef<any | null>(null);
   const titleIntervalRef = useRef<any | null>(null);
 
+  // Helper to resolve API URLs, ensuring Android APK builds fallback to live database URL
+  const getApiUrl = (endpoint: string) => {
+    if (typeof window === 'undefined') return endpoint;
+    
+    // If running inside a standard browser environment on a web origin
+    const isStandardWeb = (window.location.protocol === 'http:' || window.location.protocol === 'https:') &&
+      !window.location.pathname.includes('android_asset') &&
+      window.location.hostname !== '';
+      
+    if (isStandardWeb) {
+      return endpoint;
+    }
+    
+    // Fallback to the live deployed URL for APK/mobile webview context
+    const liveUrl = "https://ais-pre-fw5w642wuwhzts45egbvii-706630729458.asia-east1.run.app";
+    return `${liveUrl}${endpoint}`;
+  };
+
   // Google / Cloud Login Handler
   const handleCloudLogin = async (userId: string, isInitialMount: boolean = false) => {
     if (!userId || !userId.trim()) return;
     setIsSyncing(true);
     const normalizedId = userId.trim().toLowerCase();
     try {
-      const res = await fetch(`/api/user-progress/${encodeURIComponent(normalizedId)}`);
+      const res = await fetch(getApiUrl(`/api/user-progress/${encodeURIComponent(normalizedId)}`));
       if (res.ok) {
         const data = await res.json();
         if (data.exists && data.progress) {
@@ -1154,7 +1188,7 @@ export default function App() {
           }
         } else {
           // If profile doesn't exist on server yet, upload local progress to initialize server record
-          await fetch(`/api/user-progress/${encodeURIComponent(normalizedId)}`, {
+          await fetch(getApiUrl(`/api/user-progress/${encodeURIComponent(normalizedId)}`), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1201,7 +1235,7 @@ export default function App() {
     
     const saveData = async () => {
       try {
-        await fetch(`/api/user-progress/${encodeURIComponent(loggedInUser)}`, {
+        await fetch(getApiUrl(`/api/user-progress/${encodeURIComponent(loggedInUser)}`), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1307,6 +1341,10 @@ export default function App() {
       if (savedUser) {
         setLoggedInUser(savedUser);
         setTimeout(() => handleCloudLogin(savedUser, true), 100);
+        setShowDailyPopup(true);
+      } else {
+        setShowLoginModal(true);
+        setShowDailyPopup(false);
       }
     }
   }, []);
@@ -1434,6 +1472,7 @@ export default function App() {
         });
         notif.onclick = () => {
           window.focus();
+          setShowDailyPopup(true);
           notif.close();
         };
       } catch (err) {
@@ -1484,8 +1523,8 @@ export default function App() {
   }, [notificationEnabled, selectedLevelId, selectedSector]);
 
   const currentLevel = useMemo(() => {
-    return getLevel(selectedLevelId);
-  }, [selectedLevelId]);
+    return getLevel(selectedLevelId, clearedLevels.length);
+  }, [selectedLevelId, clearedLevels.length]);
 
   const activeSectorLevels = useMemo(() => {
     const sector = SECTORS[selectedSector];
@@ -1493,10 +1532,10 @@ export default function App() {
     const [start, end] = sector.range;
     const list: Level[] = [];
     for (let id = start; id <= end; id++) {
-      list.push(getLevel(id));
+      list.push(getLevel(id, clearedLevels.length));
     }
     return list;
-  }, [selectedSector]);
+  }, [selectedSector, clearedLevels.length]);
 
   // Sync sector selection with the current active level ID
   useEffect(() => {
@@ -1537,7 +1576,7 @@ export default function App() {
     setSelectedLevelId(levelId);
     setScreen('game');
     setShowRestartConfirm(false);
-    initLevel(getLevel(levelId));
+    initLevel(getLevel(levelId, clearedLevels.length));
   };
 
   // Tile rotation handle
@@ -1922,113 +1961,84 @@ export default function App() {
   };
 
   return (
-    <div id="app-root" className="min-h-screen bg-[#121212] text-white flex flex-col font-sans selection:bg-[#00f0ff]/30 selection:text-[#00f0ff]">
+    <div id="app-root" className="min-h-screen bg-[#09090b] text-white flex flex-col items-center justify-start font-sans selection:bg-[#00f0ff]/30 selection:text-[#00f0ff] relative overflow-x-hidden">
       {/* Background glowing decorations */}
-      <div className="absolute top-0 left-1/4 w-[300px] h-[300px] bg-[#00f0ff]/5 blur-[100px] pointer-events-none rounded-full" />
-      <div className="absolute bottom-0 right-1/4 w-[300px] h-[300px] bg-[#ff007f]/5 blur-[100px] pointer-events-none rounded-full" />
+      <div className="absolute top-0 left-1/4 w-[300px] h-[300px] bg-[#00f0ff]/3 blur-[120px] pointer-events-none rounded-full z-0" />
+      <div className="absolute bottom-0 right-1/4 w-[300px] h-[300px] bg-[#ff007f]/3 blur-[120px] pointer-events-none rounded-full z-0" />
 
       {/* Cyberpunk Scanner Lines Effect */}
-      <div className="fixed inset-0 pointer-events-none z-50 bg-[radial-gradient(transparent_45%,rgba(0,0,0,0.4))] opacity-40" />
+      <div className="fixed inset-0 pointer-events-none z-50 bg-[radial-gradient(transparent_45%,rgba(0,0,0,0.3))] opacity-40" />
 
-      {/* Main Navigation Header */}
-      <header className="border-b border-[#222] bg-[#1a1a1a]/80 backdrop-blur-md px-6 py-2.5 flex items-center justify-between z-10 sticky top-0">
-        <div className="flex items-center space-x-3">
-          <div className="bg-gradient-to-tr from-[#00f0ff] to-[#10b981] p-2 rounded-lg shadow-[0_0_15px_rgba(0,240,255,0.3)]">
-            <Cpu className="w-6 h-6 text-black" />
-          </div>
-          <div>
-            <h1 className="font-display font-black text-xl tracking-wider text-[#00f0ff] glow-cyan">
-              NEON GRID LOCK
-            </h1>
-            <p className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">
-              ANDROID DEVELOPMENT SUITE
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-3 font-mono text-xs">
-          {/* Cyber Credits Badge */}
-          <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-[#00f0ff]/30 bg-[#00f0ff]/5 text-[#00f0ff] shadow-[0_0_10px_rgba(0,240,255,0.05)] select-none">
-            <Coins className="w-3.5 h-3.5 text-[#00f0ff] animate-pulse" />
-            <span className="font-bold tracking-wider">{credits} CR</span>
-          </div>
-
-          {/* Premium Diamond Badge (DM) */}
-          <button 
-            onMouseEnter={() => sfx.playHover()}
-            onClick={handleConvertCreditsToDiamond}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-[#ff007f]/40 bg-[#ff007f]/5 text-[#ff007f] hover:bg-[#ff007f]/10 transition-all duration-200 shadow-[0_0_10px_rgba(255,0,127,0.05)] select-none group"
-            title="Convert 100 CR into 1 Diamond (DM)"
-          >
-            <Gem className="w-3.5 h-3.5 text-[#ff007f] animate-pulse group-hover:scale-110 transition-transform" />
-            <span className="font-bold tracking-wider">{diamonds} DM</span>
-            <span className="text-[9px] text-[#ff007f]/60 font-black border border-[#ff007f]/20 px-1.5 py-0.5 rounded bg-[#ff007f]/10 ml-0.5 group-hover:text-white transition-colors">+</span>
-          </button>
-
-          {/* Premium Gold Badge (AU) */}
-          <button 
-            onMouseEnter={() => sfx.playHover()}
-            onClick={handleBuyGoldWithDiamonds}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-[#f59e0b]/40 bg-[#f59e0b]/5 text-[#f59e0b] hover:bg-[#f59e0b]/10 transition-all duration-200 shadow-[0_0_10px_rgba(245,158,11,0.05)] select-none group"
-            title="Convert 10 Diamonds into 1 Gold (AU)"
-          >
-            <Award className="w-3.5 h-3.5 text-[#f59e0b] animate-pulse group-hover:scale-110 transition-transform" />
-            <span className="font-bold tracking-wider">{gold} AU</span>
-            <span className="text-[9px] text-[#f59e0b]/60 font-black border border-[#f59e0b]/20 px-1.5 py-0.5 rounded bg-[#f59e0b]/10 ml-0.5 group-hover:text-white transition-colors">+</span>
-          </button>
-
-          {/* Sound Control */}
-          <button 
-            id="sound-toggle-btn"
-            onMouseEnter={() => sfx.playHover()}
-            onClick={toggleMuted}
-            className={`p-2 rounded-md border transition-all duration-200 ${
-              muted 
-                ? 'border-[#ff007f]/40 bg-[#ff007f]/10 text-[#ff007f]' 
-                : 'border-zinc-800 bg-zinc-900/60 text-gray-400 hover:text-[#00f0ff]'
-            }`}
-            title={muted ? "Enable Synthesized Sfx" : "Mute Sound"}
-          >
-            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-          </button>
-        </div>
-      </header>
-
-      {/* Main Workspace Frame */}
-      <main className="flex-1 flex flex-col items-center justify-center min-h-0 z-10 w-full pt-1 pb-4 px-3">
+      {/* Main Game Interface Container: Full bleed on mobile, centered max-width on desktop */}
+      <div className="w-full max-w-[430px] min-h-screen flex flex-col bg-[#121212] md:shadow-[0_0_60px_rgba(0,0,0,0.8),0_0_120px_rgba(0,240,255,0.03)] md:border-x md:border-zinc-900 z-10 relative">
         
-        {/* Playable Game Simulation Panel */}
-        <section id="game-simulation-panel" className="w-full max-w-[390px] flex flex-col items-center justify-start">
+        {/* Unified Game Header */}
+        <header className="border-b border-zinc-900/80 bg-[#161618]/95 backdrop-blur-md px-4 py-3 flex items-center justify-between z-30 sticky top-0 select-none">
+          <div className="flex items-center space-x-2">
+            <div className="bg-gradient-to-tr from-[#00f0ff] to-[#10b981] p-1.5 rounded-lg shadow-[0_0_10px_rgba(0,240,255,0.2)]">
+              <Cpu className="w-4 h-4 text-black" />
+            </div>
+            <div>
+              <h1 className="font-display font-black text-xs md:text-sm tracking-wider text-[#00f0ff] glow-cyan leading-none">
+                NEON GRID LOCK
+              </h1>
+              <span className="text-[7.5px] text-zinc-500 font-mono tracking-widest uppercase leading-none mt-0.5 block">
+                SYSTEM PORT RECON
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-1.5 font-mono text-[9px]">
+            {/* Cyber Credits Badge */}
+            <div className="flex items-center space-x-1 px-1.5 py-1 rounded border border-[#00f0ff]/20 bg-[#00f0ff]/5 text-[#00f0ff]" title="Your Credits">
+              <Coins className="w-2.5 h-2.5 text-[#00f0ff]" />
+              <span className="font-bold">{credits} CR</span>
+            </div>
+
+            {/* Premium Diamond Badge (DM) */}
+            <button 
+              onClick={handleConvertCreditsToDiamond}
+              className="flex items-center space-x-1 px-1.5 py-1 rounded border border-[#ff007f]/30 bg-[#ff007f]/5 text-[#ff007f] hover:bg-[#ff007f]/10 active:scale-95 transition"
+              title="Convert 100 CR → 1 💎"
+            >
+              <Gem className="w-2.5 h-2.5 text-[#ff007f]" />
+              <span className="font-bold">{diamonds} DM</span>
+              <span className="text-[7px] text-[#ff007f]/70 font-black ml-0.5">+</span>
+            </button>
+
+            {/* Premium Gold Badge (AU) */}
+            <button 
+              onClick={handleBuyGoldWithDiamonds}
+              className="flex items-center space-x-1 px-1.5 py-1 rounded border border-[#f59e0b]/30 bg-[#f59e0b]/5 text-[#f59e0b] hover:bg-[#f59e0b]/10 active:scale-95 transition"
+              title="Convert 10 💎 → 1 🪙"
+            >
+              <Award className="w-2.5 h-2.5 text-[#f59e0b]" />
+              <span className="font-bold">{gold} AU</span>
+              <span className="text-[7px] text-[#f59e0b]/70 font-black ml-0.5">+</span>
+            </button>
+
+
+
+            {/* Sound Control */}
+            <button 
+              onClick={toggleMuted}
+              className={`p-1.5 rounded border transition-all ${
+                muted 
+                  ? 'border-[#ff007f]/40 bg-[#ff007f]/10 text-[#ff007f]' 
+                  : 'border-zinc-800 bg-zinc-900/60 text-gray-400 hover:text-[#00f0ff]'
+              }`}
+              title={muted ? "Unmute" : "Mute"}
+            >
+              {muted ? <VolumeX className="w-2.5 h-2.5" /> : <Volume2 className="w-2.5 h-2.5" />}
+            </button>
+          </div>
+        </header>
+
+        {/* Game Main Body */}
+        <div className="relative bg-[#121212] flex-1 w-full h-full flex flex-col justify-start px-4 py-4 overflow-y-auto">
           
-          {/* Simulated Physical Android Phone Frame */}
-          <div className="relative w-full bg-[#0a0a0a] rounded-[48px] p-2.5 border-[6px] border-zinc-800/90 shadow-[0_30px_70px_rgba(0,0,0,0.85),0_0_0_2px_#27272a,0_0_25px_rgba(0,240,255,0.08)] overflow-hidden flex flex-col">
-            
-            {/* Phone Speaker & Camera Notch Hole */}
-            <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-32 h-5 bg-zinc-900 rounded-2xl z-30 flex items-center justify-center space-x-2 border border-zinc-800/30">
-              <div className="w-12 h-0.5 bg-zinc-800 rounded-full" />
-              <div className="w-1.5 h-1.5 bg-zinc-950 rounded-full border border-zinc-800" />
-            </div>
-
-            {/* Android System Status Bar */}
-            <div className="h-8 px-6 pt-2 pb-0.5 flex justify-between items-center bg-zinc-950 text-[10px] text-zinc-400 font-mono z-20 select-none">
-              <span className="font-semibold text-zinc-300">{phoneTime}</span>
-              <div className="flex items-center space-x-2">
-                <span className="text-[9px] font-extrabold text-[#00f0ff] tracking-tight">5G</span>
-                <span className="text-[9px] text-zinc-500 font-bold">98%</span>
-                <div className="flex items-center">
-                  <div className="w-5 h-2.5 border border-zinc-600 rounded-sm p-0.5 flex items-center bg-zinc-900">
-                    <div className="h-full w-[90%] bg-[#10b981] rounded-2xs" />
-                  </div>
-                  <div className="w-0.5 h-0.5 bg-zinc-600 rounded-r-xs -ml-px" />
-                </div>
-              </div>
-            </div>
-
-            {/* Simulated Phone Glass screen wrapper */}
-            <div className="relative bg-[#121212] flex-1 w-full min-h-[580px] max-h-[640px] overflow-y-auto px-3.5 py-3 rounded-[38px] flex flex-col justify-start">
-              
-              {/* Floating Operating System Toast Overlay */}
-              {activeToast && (
+          {/* Floating Operating System Toast Overlay */}
+          {activeToast && (
                 <div className="absolute top-4 left-1/2 transform -translate-x-1/2 w-[90%] max-w-[300px] z-50 transition-all duration-300">
                   <div className={`p-2.5 rounded-xl border flex items-center space-x-3 shadow-[0_10px_25px_rgba(0,0,0,0.6)] ${
                     activeToast.type === 'success'
@@ -2163,7 +2173,10 @@ export default function App() {
                   <div className="relative p-5 w-full max-w-[280px] border border-[#10b981] bg-[#0a0a0a]/95 rounded-2xl shadow-[0_0_25px_rgba(16,185,129,0.4)] flex flex-col justify-center">
                     
                     <button 
-                      onClick={() => setShowLoginModal(false)}
+                      onClick={() => {
+                        setShowLoginModal(false);
+                        setShowDailyPopup(true);
+                      }}
                       className="absolute top-2 right-3 font-mono text-[10px] text-zinc-500 hover:text-white"
                     >
                       ✕ CLOSE
@@ -2203,6 +2216,7 @@ export default function App() {
                           }
                           handleCloudLogin(loginInput);
                           setShowLoginModal(false);
+                          setShowDailyPopup(true);
                         }}
                         className="w-full py-2.5 bg-[#10b981] hover:bg-[#10b981]/90 text-black rounded-xl font-mono text-[10px] font-black transition-all active:scale-95 shadow-[0_0_15px_rgba(16,185,129,0.2)] flex items-center justify-center space-x-1.5"
                       >
@@ -2219,6 +2233,7 @@ export default function App() {
                             setLoginInput(testEmail);
                             handleCloudLogin(testEmail);
                             setShowLoginModal(false);
+                            setShowDailyPopup(true);
                           }}
                           className="w-full py-2 border border-[#00f0ff]/30 bg-[#00f0ff]/5 hover:bg-[#00f0ff]/10 text-[#00f0ff] rounded-xl font-mono text-[9px] font-bold transition-all active:scale-95 uppercase tracking-wider flex items-center justify-center space-x-1"
                         >
@@ -2290,94 +2305,6 @@ export default function App() {
                       <p className="text-[7.5px] text-zinc-500 mt-1.5 leading-tight uppercase font-bold text-left">
                         ⚠️ Sync now to prevent progress loss during cache clears or device uninstalls!
                       </p>
-                    )}
-                  </div>
-
-                  {/* Daily Missions Dashboard Panel */}
-                  <div className="mb-4 border border-zinc-800 bg-[#0c0c0e]/95 rounded-2xl p-3 shadow-md select-none">
-                    <div 
-                      className="flex items-center justify-between cursor-pointer" 
-                      onMouseEnter={() => sfx.playHover()}
-                      onClick={() => setShowMissions(!showMissions)}
-                    >
-                      <div className="flex items-center space-x-2">
-                        <div className="w-7 h-7 rounded-lg bg-[#00f0ff]/10 border border-[#00f0ff]/20 flex items-center justify-center">
-                          <CheckSquare className="w-4 h-4 text-[#00f0ff]" />
-                        </div>
-                        <div className="text-left">
-                          <h4 className="font-mono text-[9px] font-black text-white uppercase tracking-wider flex items-center space-x-1.5">
-                            <span>DAILY RECON MISSIONS</span>
-                            <span className="text-[7.5px] text-[#00f0ff] bg-[#00f0ff]/10 border border-[#00f0ff]/20 px-1.5 rounded-full font-bold">
-                              {dailyMissions.filter(m => m.completed).length}/3 COMPLETE
-                            </span>
-                          </h4>
-                          <p className="text-[7.5px] text-zinc-500 font-mono uppercase tracking-widest leading-none mt-0.5">
-                            CORES RESET IN {formatMissionsTimeRemaining()}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-1 text-zinc-500 font-mono text-[8px] uppercase">
-                        <span>{showMissions ? "COLLAPSE" : "EXPAND"}</span>
-                        {showMissions ? (
-                          <ChevronUp className="w-3.5 h-3.5" />
-                        ) : (
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        )}
-                      </div>
-                    </div>
-
-                    {showMissions && (
-                      <div className="space-y-2 mt-3 pt-3 border-t border-zinc-900/60">
-                        {dailyMissions.map((m) => {
-                          const pct = Math.min(100, Math.round((m.current / m.target) * 100));
-                          return (
-                            <div key={m.id} className="p-2 border border-zinc-900 bg-zinc-950/20 rounded-xl space-y-2">
-                              <div className="flex items-center justify-between text-[9px] font-mono">
-                                <div className="text-left max-w-[150px]">
-                                  <p className={`font-bold uppercase tracking-wide leading-tight ${m.completed ? 'text-zinc-500 line-through' : 'text-white'}`}>
-                                    {m.description}
-                                  </p>
-                                  <p className="text-[7.5px] text-zinc-500 mt-0.5 uppercase">
-                                    Progress: <span className="text-[#00f0ff] font-bold">{m.current}</span> / {m.target}
-                                  </p>
-                                </div>
-                                <div className="flex items-center space-x-1.5">
-                                  <div className="flex items-center space-x-0.5 text-[#ff007f] text-[8.5px] font-bold bg-[#ff007f]/5 border border-[#ff007f]/10 px-1.5 py-0.5 rounded">
-                                    <Gem className="w-2.5 h-2.5 text-[#ff007f]" />
-                                    <span>+{m.reward} 💎</span>
-                                  </div>
-
-                                  {m.claimed ? (
-                                    <span className="text-[7.5px] text-[#10b981]/55 font-black uppercase tracking-wider px-2 py-1 bg-[#10b981]/5 border border-[#10b981]/15 rounded-lg select-none">
-                                      CLAIMED
-                                    </span>
-                                  ) : m.completed ? (
-                                    <button
-                                      onMouseEnter={() => sfx.playHover()}
-                                      onClick={() => handleClaimMission(m.id)}
-                                      className="px-2 py-1 bg-[#10b981] hover:bg-[#10b981]/90 text-black font-black text-[8px] rounded-lg tracking-wider transition-all duration-200 active:scale-95 animate-pulse"
-                                    >
-                                      CLAIM
-                                    </button>
-                                  ) : (
-                                    <span className="text-[7px] text-zinc-600 font-bold uppercase tracking-wider px-1.5 py-0.5 border border-zinc-900 bg-zinc-950/30 rounded">
-                                      ACTIVE
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                              
-                              {/* Custom Neon Progress Bar */}
-                              <div className="w-full h-1 bg-zinc-950 rounded-full overflow-hidden relative">
-                                <div 
-                                  className={`h-full transition-all duration-500 rounded-full ${m.completed ? 'bg-[#10b981]' : 'bg-[#00f0ff]'}`} 
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
                     )}
                   </div>
 
@@ -2643,6 +2570,94 @@ export default function App() {
                     <p>• Click cellular tiles to rotate them 90° clockwise.</p>
                     <p>• Establish direct wire paths connecting source to core.</p>
                     <p>• Reach core receiver using minimum movements for Perfect badges.</p>
+                  </div>
+
+                  {/* Fallback Daily Recon Missions (Appears if popup is closed or to easily track progress) */}
+                  <div className="mt-4 border border-zinc-800 bg-[#0c0c0e]/95 rounded-2xl p-3 shadow-md select-none">
+                    <div 
+                      className="flex items-center justify-between cursor-pointer" 
+                      onMouseEnter={() => sfx.playHover()}
+                      onClick={() => setShowMissions(!showMissions)}
+                    >
+                      <div className="flex items-center space-x-2">
+                        <div className="w-6 h-6 rounded-lg bg-[#00f0ff]/10 border border-[#00f0ff]/20 flex items-center justify-center">
+                          <CheckSquare className="w-3.5 h-3.5 text-[#00f0ff]" />
+                        </div>
+                        <div className="text-left">
+                          <h4 className="font-mono text-[9px] font-black text-white uppercase tracking-wider flex items-center space-x-1.5">
+                            <span>DAILY RECON CHALLENGE</span>
+                            <span className="text-[7.5px] text-[#00f0ff] bg-[#00f0ff]/10 border border-[#00f0ff]/20 px-1.5 rounded-full font-bold">
+                              {dailyMissions.filter(m => m.completed).length}/3 COMPLETE
+                            </span>
+                          </h4>
+                          <p className="text-[7.5px] text-zinc-500 font-mono uppercase tracking-widest leading-none mt-0.5">
+                            CORES RESET IN {formatMissionsTimeRemaining()}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-1 text-zinc-500 font-mono text-[8px] uppercase">
+                        <span>{showMissions ? "COLLAPSE" : "EXPAND"}</span>
+                        {showMissions ? (
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        )}
+                      </div>
+                    </div>
+
+                    {showMissions && (
+                      <div className="space-y-2 mt-3 pt-3 border-t border-zinc-900/60">
+                        {dailyMissions.map((m) => {
+                          const pct = Math.min(100, Math.round((m.current / m.target) * 100));
+                          return (
+                            <div key={m.id} className="p-2 border border-zinc-900 bg-zinc-950/20 rounded-xl space-y-2">
+                              <div className="flex items-center justify-between text-[9px] font-mono">
+                                <div className="text-left max-w-[170px]">
+                                  <p className={`font-bold uppercase tracking-wide leading-tight ${m.completed ? 'text-zinc-500 line-through' : 'text-white'}`}>
+                                    {m.description}
+                                  </p>
+                                  <p className="text-[7.5px] text-zinc-500 mt-0.5 uppercase">
+                                    Progress: <span className="text-[#00f0ff] font-bold">{m.current}</span> / {m.target}
+                                  </p>
+                                </div>
+                                <div className="flex items-center space-x-1.5">
+                                  <div className="flex items-center space-x-0.5 text-[#ff007f] text-[8.5px] font-bold bg-[#ff007f]/5 border border-[#ff007f]/10 px-1.5 py-0.5 rounded">
+                                    <Gem className="w-2.5 h-2.5 text-[#ff007f]" />
+                                    <span>+{m.reward} 💎</span>
+                                  </div>
+
+                                  {m.claimed ? (
+                                    <span className="text-[7.5px] text-[#10b981]/55 font-black uppercase tracking-wider px-2 py-1 bg-[#10b981]/5 border border-[#10b981]/15 rounded-lg select-none">
+                                      CLAIMED
+                                    </span>
+                                  ) : m.completed ? (
+                                    <button
+                                      onMouseEnter={() => sfx.playHover()}
+                                      onClick={() => handleClaimMission(m.id)}
+                                      className="px-2 py-1 bg-[#10b981] hover:bg-[#10b981]/90 text-black font-black text-[8px] rounded-lg tracking-wider transition-all duration-200 active:scale-95"
+                                    >
+                                      CLAIM
+                                    </button>
+                                  ) : (
+                                    <span className="text-[7px] text-zinc-600 font-bold uppercase tracking-wider px-1.5 py-0.5 border border-zinc-900 bg-zinc-950/30 rounded">
+                                      ACTIVE
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              
+                              {/* Custom Neon Progress Bar */}
+                              <div className="w-full h-1 bg-zinc-950 rounded-full overflow-hidden relative">
+                                <div 
+                                  className={`h-full transition-all duration-500 rounded-full ${m.completed ? 'bg-[#10b981]' : 'bg-[#00f0ff]'}`} 
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : (
@@ -3158,17 +3173,8 @@ export default function App() {
                   </div>
                 </div>
               )}
-            </div>
-
-            {/* Android Dynamic Bottom Navigation Gesture Bar */}
-            <div className="h-6 w-full bg-zinc-950 flex items-center justify-center pb-1 pt-1 z-20 select-none rounded-b-[38px]">
-              <div className="w-24 h-1 bg-zinc-700 rounded-full active:bg-[#00f0ff] transition" />
-            </div>
-
-          </div>
-        </section>
-
-      </main>
+        </div>
+      </div>
 
       {/* Win celebration Overlay Card */}
       {gameWon && (
@@ -3255,6 +3261,117 @@ export default function App() {
               >
                 {currentLevel.id < 500 ? "NEXT SECURE CORE" : "FINISH DECRYPT"}
               </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* Daily Challenge Pop-up modal */}
+      {showDailyPopup && (
+        <div id="daily-challenge-popup" className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 z-50 animate-fade-in">
+          <div className="max-w-[390px] w-full border-2 border-[#00f0ff] bg-[#141416] rounded-3xl p-5 shadow-[0_0_50px_rgba(0,240,255,0.2)] relative overflow-hidden flex flex-col max-h-[85vh]">
+            
+            {/* Ambient neon strip */}
+            <div className="absolute top-0 left-0 w-full h-[5px] bg-[#00f0ff] shadow-[0_2px_15px_#00f0ff]" />
+            
+            {/* Top Close button */}
+            <button 
+              onClick={() => {
+                setShowDailyPopup(false);
+                setDailyPopupDismissed(true);
+                sfx.playHover();
+              }}
+              className="absolute top-3.5 right-3.5 p-1 rounded-lg border border-zinc-850 hover:border-zinc-700 bg-zinc-900/60 text-zinc-400 hover:text-white transition"
+              title="Close and show in main menu"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            {/* Icon & Title */}
+            <div className="text-center mb-4 mt-2">
+              <div className="w-12 h-12 rounded-2xl bg-[#00f0ff]/10 border border-[#00f0ff] flex items-center justify-center mx-auto mb-3 animate-pulse">
+                <CheckSquare className="w-6 h-6 text-[#00f0ff]" />
+              </div>
+              <h3 className="font-display font-black text-base text-white tracking-wide uppercase leading-tight">
+                DAILY SYSTEM RECON
+              </h3>
+              <p className="text-[9px] text-[#00f0ff] mt-0.5 font-mono uppercase tracking-widest leading-none">
+                PREMIUM REWARDS PENDING
+              </p>
+              <p className="text-[10px] text-zinc-400 font-sans mt-2 leading-relaxed">
+                Commander! Complete active daily tasks to secure valuable <strong className="text-[#ff007f]">Diamonds (💎)</strong> and bypass locks.
+              </p>
+            </div>
+
+            {/* List of active missions */}
+            <div className="space-y-3 flex-1 overflow-y-auto pr-0.5 py-1 scrollbar-thin scrollbar-thumb-zinc-800 scrollbar-track-transparent">
+              {dailyMissions.map((m) => {
+                const pct = Math.min(100, Math.round((m.current / m.target) * 100));
+                return (
+                  <div key={m.id} className="p-3 border border-zinc-900 bg-zinc-950/60 rounded-xl space-y-2.5">
+                    <div className="flex items-center justify-between text-[10px] font-mono">
+                      <div className="text-left max-w-[210px]">
+                        <p className={`font-bold uppercase tracking-wide leading-tight ${m.completed ? 'text-[#10b981]/80 line-through' : 'text-white'}`}>
+                          {m.description}
+                        </p>
+                        <p className="text-[8px] text-zinc-500 mt-0.5 uppercase">
+                          Progress: <span className="text-[#00f0ff] font-bold">{m.current}</span> / {m.target}
+                        </p>
+                      </div>
+                      <div className="flex items-center space-x-1.5 flex-none">
+                        <div className="flex items-center space-x-0.5 text-[#ff007f] text-[9px] font-bold bg-[#ff007f]/5 border border-[#ff007f]/10 px-1.5 py-0.5 rounded">
+                          <Gem className="w-2.5 h-2.5 text-[#ff007f]" />
+                          <span>+{m.reward}</span>
+                        </div>
+
+                        {m.claimed ? (
+                          <span className="text-[8px] text-[#10b981]/60 font-black uppercase tracking-wider px-1.5 py-0.5 bg-[#10b981]/5 border border-[#10b981]/15 rounded select-none">
+                            SECURED
+                          </span>
+                        ) : m.completed ? (
+                          <button
+                            onMouseEnter={() => sfx.playHover()}
+                            onClick={() => handleClaimMission(m.id)}
+                            className="px-2 py-0.5 bg-[#10b981] hover:bg-[#10b981]/90 text-black font-black text-[8px] rounded tracking-wider transition duration-200 active:scale-95 animate-bounce"
+                          >
+                            CLAIM
+                          </button>
+                        ) : (
+                          <span className="text-[7.5px] text-zinc-600 font-bold uppercase tracking-wider px-1.5 py-0.5 border border-zinc-900 bg-zinc-950/30 rounded">
+                            ACTIVE
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    
+                    {/* Custom Progress Bar */}
+                    <div className="w-full h-1 bg-zinc-950 rounded-full overflow-hidden relative">
+                      <div 
+                        className={`h-full transition-all duration-500 rounded-full ${m.completed ? 'bg-[#10b981]' : 'bg-[#00f0ff]'}`} 
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="space-y-2 mt-4 pt-3 border-t border-zinc-900/80">
+              <button
+                onClick={() => {
+                  setShowDailyPopup(false);
+                  setDailyPopupDismissed(true);
+                  sfx.playHover();
+                }}
+                className="w-full py-2.5 bg-gradient-to-r from-[#00f0ff] to-[#10b981] hover:shadow-[0_0_15px_rgba(0,240,255,0.3)] text-black font-mono font-black text-[11px] rounded-xl transition duration-200 uppercase tracking-wider text-center"
+              >
+                DISMISS CHALLENGE
+              </button>
+              <p className="text-[7px] text-zinc-500 font-mono uppercase text-center tracking-widest leading-none">
+                Missions progress will continue updates in background
+              </p>
             </div>
 
           </div>

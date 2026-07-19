@@ -10,6 +10,18 @@ async function startServer() {
   // Use JSON middleware for requests
   app.use(express.json());
 
+  // Enable CORS for mobile APK/WebView requests
+  app.use((req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    if (req.method === "OPTIONS") {
+      res.sendStatus(200);
+      return;
+    }
+    next();
+  });
+
   // Database setup
   const DATA_DIR = path.join(process.cwd(), 'data');
   const DB_PATH = path.join(DATA_DIR, 'users.json');
