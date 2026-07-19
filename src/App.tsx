@@ -189,7 +189,7 @@ class SoundEffects {
       lowpass.frequency.setValueAtTime(140, now);
       
       this.humGain.gain.setValueAtTime(0, now);
-      this.humGain.gain.linearRampToValueAtTime(0.05, now + 1.2); // Smooth fade-in over 1.2 seconds
+      this.humGain.gain.linearRampToValueAtTime(0.20, now + 1.2); // Smooth fade-in over 1.2 seconds
       
       this.humOsc1.connect(lowpass);
       this.humOsc2.connect(lowpass);
@@ -1970,7 +1970,7 @@ export default function App() {
       <div className="fixed inset-0 pointer-events-none z-50 bg-[radial-gradient(transparent_45%,rgba(0,0,0,0.3))] opacity-40" />
 
       {/* Main Game Interface Container: Full bleed on mobile, centered max-width on desktop */}
-      <div className="w-full max-w-[430px] min-h-screen flex flex-col bg-[#121212] md:shadow-[0_0_60px_rgba(0,0,0,0.8),0_0_120px_rgba(0,240,255,0.03)] md:border-x md:border-zinc-900 z-10 relative">
+      <div className="w-full max-w-[500px] min-h-screen flex flex-col bg-[#121212] md:shadow-[0_0_60px_rgba(0,0,0,0.8),0_0_120px_rgba(0,240,255,0.03)] md:border-x md:border-zinc-900 z-10 relative">
         
         {/* Unified Game Header */}
         <header className="border-b border-zinc-900/80 bg-[#161618]/95 backdrop-blur-md px-4 py-3 flex items-center justify-between z-30 sticky top-0 select-none">
@@ -1979,16 +1979,16 @@ export default function App() {
               <Cpu className="w-4 h-4 text-black" />
             </div>
             <div>
-              <h1 className="font-display font-black text-xs md:text-sm tracking-wider text-[#00f0ff] glow-cyan leading-none">
+              <h1 className="font-display font-black text-sm md:text-base tracking-wider text-[#00f0ff] glow-cyan leading-none">
                 NEON GRID LOCK
               </h1>
-              <span className="text-[7.5px] text-zinc-500 font-mono tracking-widest uppercase leading-none mt-0.5 block">
+              <span className="text-[10.5px] text-zinc-500 font-mono tracking-widest uppercase leading-none mt-0.5 block">
                 SYSTEM PORT RECON
               </span>
             </div>
           </div>
 
-          <div className="flex items-center space-x-1.5 font-mono text-[9px]">
+          <div className="flex items-center space-x-1.5 font-mono text-[12px]">
             {/* Cyber Credits Badge */}
             <div className="flex items-center space-x-1 px-1.5 py-1 rounded border border-[#00f0ff]/20 bg-[#00f0ff]/5 text-[#00f0ff]" title="Your Credits">
               <Coins className="w-2.5 h-2.5 text-[#00f0ff]" />
@@ -2003,7 +2003,7 @@ export default function App() {
             >
               <Gem className="w-2.5 h-2.5 text-[#ff007f]" />
               <span className="font-bold">{diamonds} DM</span>
-              <span className="text-[7px] text-[#ff007f]/70 font-black ml-0.5">+</span>
+              <span className="text-[10px] text-[#ff007f]/70 font-black ml-0.5">+</span>
             </button>
 
             {/* Premium Gold Badge (AU) */}
@@ -2014,7 +2014,7 @@ export default function App() {
             >
               <Award className="w-2.5 h-2.5 text-[#f59e0b]" />
               <span className="font-bold">{gold} AU</span>
-              <span className="text-[7px] text-[#f59e0b]/70 font-black ml-0.5">+</span>
+              <span className="text-[10px] text-[#f59e0b]/70 font-black ml-0.5">+</span>
             </button>
 
 
@@ -2251,27 +2251,27 @@ export default function App() {
                 /* ================= MENU / LEVEL SELECT ================= */
                 <div id="menu-screen" className="w-full flex flex-col justify-start">
                   <div className="text-center mb-3 mt-1">
-                    <span className="px-2.5 py-0.5 rounded-full border border-[#ff007f]/30 bg-[#ff007f]/5 text-[#ff007f] font-mono text-[9px] tracking-widest uppercase inline-block mb-1.5">
+                    <span className="px-2.5 py-0.5 rounded-full border border-[#ff007f]/30 bg-[#ff007f]/5 text-[#ff007f] font-mono text-[12px] tracking-widest uppercase inline-block mb-1.5">
                       System Decryption Console
                     </span>
-                    <h2 className="font-display font-extrabold text-2xl tracking-tight text-white uppercase mb-1">
+                    <h2 className="font-display font-extrabold text-3xl tracking-tight text-white uppercase mb-1">
                       CELL NETWORKS
                     </h2>
-                    <p className="text-[11px] text-gray-400 max-w-[280px] mx-auto leading-relaxed">
+                    <p className="text-[14px] text-gray-400 max-w-[360px] mx-auto leading-relaxed">
                       Align core circuit paths to bypass security nodes and route high-energy laser signals.
                     </p>
                   </div>
 
                   {/* Google Play Cloud Save Status */}
-                  <div className="mb-4 p-3 rounded-2xl border border-zinc-800 bg-[#0f0f11]/80 shadow-inner font-mono text-[10px]">
+                  <div className="mb-4 p-3 rounded-2xl border border-zinc-800 bg-[#0f0f11]/80 shadow-inner font-mono text-[13px]">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
                         <div className="w-6 h-6 rounded-full bg-[#10b981]/15 border border-[#10b981]/30 flex items-center justify-center">
                           <Database className={`w-3.5 h-3.5 ${loggedInUser ? 'text-[#10b981] animate-pulse' : 'text-gray-500'}`} />
                         </div>
                         <div className="text-left">
-                          <p className="text-[7.5px] text-zinc-500 uppercase tracking-widest font-black leading-none">GOOGLE PLAY BACKUP</p>
-                          <p className="text-[9.5px] text-white font-bold mt-1 leading-none">
+                          <p className="text-[10.5px] text-zinc-500 uppercase tracking-widest font-black leading-none">GOOGLE PLAY BACKUP</p>
+                          <p className="text-[12.5px] text-white font-bold mt-1 leading-none">
                             {loggedInUser ? (loggedInUser.length > 20 ? loggedInUser.slice(0, 17) + "..." : loggedInUser) : "GUEST PROFILE (NOT SYNCED)"}
                           </p>
                         </div>
@@ -2280,13 +2280,13 @@ export default function App() {
                       {loggedInUser ? (
                         <div className="flex items-center space-x-1.5">
                           {isSyncing ? (
-                            <span className="text-[7.5px] text-[#00f0ff] animate-pulse font-black uppercase">SYNCING...</span>
+                            <span className="text-[10.5px] text-[#00f0ff] animate-pulse font-black uppercase">SYNCING...</span>
                           ) : (
-                            <span className="text-[7.5px] text-[#10b981] font-black uppercase">● CLOUD SAFE</span>
+                            <span className="text-[10.5px] text-[#10b981] font-black uppercase">● CLOUD SAFE</span>
                           )}
                           <button
                             onClick={handleCloudLogout}
-                            className="px-2 py-1 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-lg text-gray-400 hover:text-white transition active:scale-95 text-[8px] font-bold"
+                            className="px-2 py-1 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-lg text-gray-400 hover:text-white transition active:scale-95 text-[11px] font-bold"
                           >
                             LOGOUT
                           </button>
@@ -2294,7 +2294,7 @@ export default function App() {
                       ) : (
                         <button
                           onClick={() => { setShowLoginModal(true); setLoginInput(''); }}
-                          className="px-2.5 py-1.5 bg-[#10b981] hover:bg-[#10b981]/90 text-black font-black rounded-lg transition active:scale-95 text-[8.5px] tracking-wide flex items-center space-x-1"
+                          className="px-2.5 py-1.5 bg-[#10b981] hover:bg-[#10b981]/90 text-black font-black rounded-lg transition active:scale-95 text-[11.5px] tracking-wide flex items-center space-x-1"
                         >
                           <LogIn className="w-2.5 h-2.5 text-black" />
                           <span>CONNECT</span>
@@ -2302,7 +2302,7 @@ export default function App() {
                       )}
                     </div>
                     {!loggedInUser && (
-                      <p className="text-[7.5px] text-zinc-500 mt-1.5 leading-tight uppercase font-bold text-left">
+                      <p className="text-[10.5px] text-zinc-500 mt-1.5 leading-tight uppercase font-bold text-left">
                         ⚠️ Sync now to prevent progress loss during cache clears or device uninstalls!
                       </p>
                     )}
@@ -2310,7 +2310,7 @@ export default function App() {
 
                   {/* Sectors Horizontal Navigation Tabs */}
                   <div className="mb-3.5">
-                    <p className="text-[10px] text-gray-500 font-mono tracking-widest uppercase mb-1.5 px-0.5 flex justify-between">
+                    <p className="text-[13px] text-gray-500 font-mono tracking-widest uppercase mb-1.5 px-0.5 flex justify-between">
                       <span>Network Sectors:</span>
                       <span style={{ color: SECTORS[selectedSector].color }} className="font-semibold transition-all">
                         {SECTORS[selectedSector].difficulty}
@@ -2328,7 +2328,7 @@ export default function App() {
                             id={`sector-tab-${sec.id}`}
                             onMouseEnter={() => sfx.playHover()}
                             onClick={() => setSelectedSector(sec.id)}
-                            className={`flex-none px-3 py-1.5 rounded-lg text-[10px] font-mono font-bold border transition-all duration-200 ${
+                            className={`flex-none px-3 py-1.5 rounded-lg text-[13px] font-mono font-bold border transition-all duration-200 ${
                               isCurrent 
                                 ? 'bg-zinc-900 border-zinc-700 text-white shadow-md'
                                 : 'bg-zinc-950/40 border-zinc-900 text-gray-500 hover:text-gray-300'
@@ -2338,7 +2338,7 @@ export default function App() {
                             <span className="flex items-center space-x-1">
                               {!isUnlocked && <Lock className="w-2.5 h-2.5 text-gray-600 mr-0.5" />}
                               <span>{sec.name.split(' ')[0]}</span>
-                              <span className="text-[8px] opacity-65">({sec.range[0]}-{sec.range[1]})</span>
+                              <span className="text-[10.5px] opacity-65">({sec.range[0]}-{sec.range[1]})</span>
                             </span>
                           </button>
                         );
@@ -2347,7 +2347,7 @@ export default function App() {
                   </div>
 
                   {/* Levels Directory */}
-                  <div className="space-y-2 flex-1 overflow-y-auto pr-0.5 max-h-[290px] scrollbar-thin">
+                  <div className="space-y-2 flex-1 overflow-y-auto pr-0.5 max-h-[350px] scrollbar-thin">
                     {activeSectorLevels.map((lvl) => {
                       const isUnlocked = unlockedLevels.includes(lvl.id);
                       const isPerfect = perfectClearedLevels.includes(lvl.id);
@@ -2376,20 +2376,20 @@ export default function App() {
                           <div className="flex items-center justify-between">
                             <div>
                               <div className="flex items-center space-x-1.5">
-                                <span className="font-mono text-[9px] text-gray-500 font-bold uppercase tracking-wider">
+                                <span className="font-mono text-[12px] text-gray-500 font-bold uppercase tracking-wider">
                                   NODE {lvl.id.toString().padStart(3, '0')}
                                 </span>
                                 {isPerfect && (
-                                  <span className="flex items-center space-x-0.5 text-[8px] text-[#10b981] bg-[#10b981]/10 px-1.5 py-0.5 rounded-full border border-[#10b981]/20 font-mono font-semibold">
+                                  <span className="flex items-center space-x-0.5 text-[11px] text-[#10b981] bg-[#10b981]/10 px-1.5 py-0.5 rounded-full border border-[#10b981]/20 font-mono font-semibold">
                                     <Trophy className="w-2 h-2 fill-[#10b981]" />
                                     <span>PERFECT</span>
                                   </span>
                                 )}
                               </div>
-                              <h3 className={`font-mono font-bold text-sm leading-tight mt-0.5 ${isUnlocked ? 'text-white' : 'text-gray-600'}`}>
+                              <h3 className={`font-mono font-bold text-base leading-tight mt-0.5 ${isUnlocked ? 'text-white' : 'text-gray-600'}`}>
                                 {isUnlocked ? lvl.name : "CORES LOCK"}
                               </h3>
-                              <p className="text-[10px] text-gray-500 font-mono mt-0.5">
+                              <p className="text-[13px] text-gray-500 font-mono mt-0.5">
                                 {isUnlocked ? `Optimal Limit: ${lvl.minMoves} moves` : "Decrypt previous cores to release lock"}
                               </p>
                             </div>
@@ -2397,7 +2397,7 @@ export default function App() {
                             <div>
                               {isUnlocked ? (
                                 <div 
-                                  className="flex items-center space-x-1 font-mono text-[10px] font-semibold px-2 py-1 rounded-lg border border-zinc-800 bg-zinc-950/50 group-hover:bg-zinc-900/40 transition-all"
+                                  className="flex items-center space-x-1 font-mono text-[13px] font-semibold px-2 py-1 rounded-lg border border-zinc-800 bg-zinc-950/50 group-hover:bg-zinc-900/40 transition-all"
                                   style={{ color: sectorColor }}
                                 >
                                   <span>BYPASS</span>
@@ -2423,14 +2423,14 @@ export default function App() {
                           <Flame className="w-4.5 h-4.5 text-[#10b981] animate-bounce" />
                         </div>
                         <div>
-                          <h4 className="font-mono text-[10px] font-black text-white uppercase tracking-wider">ACTIVE BYPASS STREAK</h4>
-                          <p className="text-[8px] text-zinc-500 font-mono">CONTINUOUS NODES SECURED</p>
+                          <h4 className="font-mono text-[13px] font-black text-white uppercase tracking-wider">ACTIVE BYPASS STREAK</h4>
+                          <p className="text-[11px] text-zinc-500 font-mono">CONTINUOUS NODES SECURED</p>
                         </div>
                       </div>
                       <div className="flex flex-col items-end font-mono">
-                        <span className="text-xs font-black text-white flex items-center space-x-1">
+                        <span className="text-sm font-black text-white flex items-center space-x-1">
                           <span className="text-[#10b981]">{bypassStreak}x</span>
-                          <span className="text-[8px] text-zinc-500 font-semibold">({Math.min(50, bypassStreak * 5)}% Bonus)</span>
+                          <span className="text-[10.5px] text-zinc-500 font-semibold">({Math.min(50, bypassStreak * 5)}% Bonus)</span>
                         </span>
                       </div>
                     </div>
@@ -2443,8 +2443,8 @@ export default function App() {
                         <Zap className="w-4 h-4 text-[#ff007f] animate-pulse" />
                       </div>
                       <div>
-                        <h4 className="font-mono text-[10px] font-black text-white uppercase tracking-wider">SYSTEM RESTOCK CORES</h4>
-                        <p className="text-[8.5px] text-zinc-500 font-mono">
+                        <h4 className="font-mono text-[13px] font-black text-white uppercase tracking-wider">SYSTEM RESTOCK CORES</h4>
+                        <p className="text-[11.5px] text-zinc-500 font-mono">
                           {restockTimeLeft > 0 ? `RECHARGING: ${restockTimeLeft}s` : "CARGO SECURED & READY"}
                         </p>
                       </div>
@@ -2452,7 +2452,7 @@ export default function App() {
                     <button
                       onClick={handleClaimRestock}
                       disabled={restockTimeLeft > 0}
-                      className={`px-3 py-1.5 rounded-lg font-mono text-[10px] font-black border transition-all duration-300 ${
+                      className={`px-3 py-1.5 rounded-lg font-mono text-[12.5px] font-black border transition-all duration-300 ${
                         restockTimeLeft > 0
                           ? 'border-zinc-900 bg-zinc-950 text-zinc-600 cursor-not-allowed'
                           : 'border-[#ff007f]/40 bg-[#ff007f]/15 text-[#ff007f] hover:bg-[#ff007f]/25 active:scale-95 shadow-[0_0_15px_rgba(255,0,127,0.1)]'
@@ -2470,13 +2470,13 @@ export default function App() {
                           {notificationEnabled ? <Bell className="w-3.5 h-3.5 animate-bounce" /> : <BellOff className="w-3.5 h-3.5" />}
                         </div>
                         <div>
-                          <h4 className="font-mono text-[10px] font-bold text-white uppercase tracking-wider">OFFLINE MONITORING</h4>
-                          <p className="text-[8px] text-zinc-500 font-mono">SYSTEM ALERTS IN BACKGROUND</p>
+                          <h4 className="font-mono text-[13px] font-bold text-white uppercase tracking-wider">OFFLINE MONITORING</h4>
+                          <p className="text-[11px] text-zinc-500 font-mono">SYSTEM ALERTS IN BACKGROUND</p>
                         </div>
                       </div>
                       <button
                         onClick={handleToggleNotifications}
-                        className={`px-2.5 py-1 rounded-lg font-mono text-[9px] font-black border transition-all duration-300 ${
+                        className={`px-2.5 py-1 rounded-lg font-mono text-[12px] font-black border transition-all duration-300 ${
                           notificationEnabled
                             ? 'border-[#10b981]/50 bg-[#10b981]/15 text-[#10b981] shadow-[0_0_10px_rgba(16,185,129,0.1)]'
                             : 'border-zinc-800 bg-zinc-900/60 text-zinc-500 hover:text-zinc-300'
@@ -2485,7 +2485,7 @@ export default function App() {
                         {notificationEnabled ? "ACTIVE (📡)" : "DISCONNECTED"}
                       </button>
                     </div>
-                    <p className="text-[8.5px] text-zinc-400 font-mono leading-tight">
+                    <p className="text-[11.5px] text-zinc-400 font-mono leading-tight">
                       {notificationEnabled 
                         ? "✓ Activated! When you minimize or switch tabs, the terminal will ping you with critical stabilization alerts."
                         : "Turn on to get browser push notifications or sound cues when the application is running in the background."}
@@ -2496,21 +2496,21 @@ export default function App() {
                   <div className="mt-3 border border-zinc-800/80 rounded-xl bg-zinc-950/40 overflow-hidden">
                     <button
                       onClick={() => setShowStatsPanel(!showStatsPanel)}
-                      className="w-full px-3 py-2.5 flex items-center justify-between font-mono text-[10px] text-zinc-400 hover:text-white transition-all bg-zinc-900/40"
+                      className="w-full px-3 py-2.5 flex items-center justify-between font-mono text-[13px] text-zinc-400 hover:text-white transition-all bg-zinc-900/40"
                     >
                       <div className="flex items-center space-x-1.5">
                         <Activity className="w-3.5 h-3.5 text-[#00f0ff]" />
                         <span className="font-bold uppercase tracking-wider">NETRUNNER SECURITY STATUS</span>
                       </div>
-                      <span className="text-xs">{showStatsPanel ? "▲ CLOSE" : "▼ EXPAND"}</span>
+                      <span className="text-sm">{showStatsPanel ? "▲ CLOSE" : "▼ EXPAND"}</span>
                     </button>
                     
                     {showStatsPanel && (
-                      <div className="p-3 border-t border-zinc-900 font-mono text-[10px] space-y-2.5 bg-zinc-950/80">
+                      <div className="p-3 border-t border-zinc-900 font-mono text-[13px] space-y-2.5 bg-zinc-950/80">
                         <div className="grid grid-cols-2 gap-2">
                           <div className="bg-zinc-900/35 border border-zinc-900 rounded-lg p-2 flex flex-col justify-between">
-                            <span className="text-[8px] text-zinc-500 uppercase">RANK PROTOCOL</span>
-                            <span className="text-[10px] text-white font-bold tracking-tight mt-1 flex items-center space-x-1">
+                            <span className="text-[11px] text-zinc-500 uppercase">RANK PROTOCOL</span>
+                            <span className="text-[13px] text-white font-bold tracking-tight mt-1 flex items-center space-x-1">
                               <Award className="w-3 h-3 text-[#f59e0b] mr-0.5" />
                               <span>
                                 {clearedLevels.length >= 25 
@@ -2524,23 +2524,23 @@ export default function App() {
                             </span>
                           </div>
                           <div className="bg-zinc-900/35 border border-zinc-900 rounded-lg p-2 flex flex-col justify-between">
-                            <span className="text-[8px] text-zinc-500 uppercase">CORES BYPASSED</span>
-                            <span className="text-[11px] text-[#00f0ff] font-extrabold mt-1">
-                              {clearedLevels.length} / 500 <span className="text-[8px] text-zinc-500 font-normal">({Math.round((clearedLevels.length / 500) * 100)}%)</span>
+                            <span className="text-[11px] text-zinc-500 uppercase">CORES BYPASSED</span>
+                            <span className="text-[14px] text-[#00f0ff] font-extrabold mt-1">
+                              {clearedLevels.length} / 500 <span className="text-[10.5px] text-zinc-500 font-normal">({Math.round((clearedLevels.length / 500) * 100)}%)</span>
                             </span>
                           </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2">
                           <div className="bg-zinc-900/35 border border-zinc-900 rounded-lg p-2 flex flex-col justify-between">
-                            <span className="text-[8px] text-zinc-500 uppercase">SYNCHRONY INDEX</span>
-                            <span className="text-[11px] text-[#10b981] font-extrabold mt-1">
-                              {perfectClearedLevels.length} <span className="text-[8px] text-zinc-500 font-normal">PERFECTS ({clearedLevels.length ? Math.round((perfectClearedLevels.length / clearedLevels.length) * 100) : 0}%)</span>
+                            <span className="text-[11px] text-zinc-500 uppercase">SYNCHRONY INDEX</span>
+                            <span className="text-[14px] text-[#10b981] font-extrabold mt-1">
+                              {perfectClearedLevels.length} <span className="text-[10.5px] text-zinc-500 font-normal">PERFECTS ({clearedLevels.length ? Math.round((perfectClearedLevels.length / clearedLevels.length) * 100) : 0}%)</span>
                             </span>
                           </div>
                           <div className="bg-zinc-900/35 border border-zinc-900 rounded-lg p-2 flex flex-col justify-between">
-                            <span className="text-[8px] text-zinc-500 uppercase">CURRENT BONUS</span>
-                            <span className="text-[11px] text-[#ec4899] font-extrabold mt-1 flex items-center space-x-1">
+                            <span className="text-[11px] text-zinc-500 uppercase">CURRENT BONUS</span>
+                            <span className="text-[14px] text-[#ec4899] font-extrabold mt-1 flex items-center space-x-1">
                               <TrendingUp className="w-3.5 h-3.5 text-[#ec4899]" />
                               <span>+{Math.min(50, bypassStreak * 5)}% CR</span>
                             </span>
@@ -2549,7 +2549,7 @@ export default function App() {
 
                         {/* Progression Level Progress Bar */}
                         <div>
-                          <div className="flex justify-between text-[8px] text-zinc-500 uppercase mb-1">
+                          <div className="flex justify-between text-[11px] text-zinc-500 uppercase mb-1">
                             <span>DECRYPTION PROGRESSION LEVEL:</span>
                             <span>{clearedLevels.length} Cleared</span>
                           </div>
@@ -2565,8 +2565,8 @@ export default function App() {
                   </div>
 
                   {/* Quick instructions */}
-                  <div className="mt-3 border border-zinc-800/60 bg-zinc-900/10 rounded-lg p-3 font-mono text-[9px] text-gray-500 space-y-1">
-                    <p className="text-gray-400 font-semibold uppercase mb-0.5">GRID LOCK PROTOCOLS:</p>
+                  <div className="mt-3 border border-zinc-800/60 bg-zinc-900/10 rounded-lg p-3 font-mono text-[12px] text-gray-500 space-y-1">
+                    <p className="text-[13.5px] text-gray-400 font-semibold uppercase mb-0.5">GRID LOCK PROTOCOLS:</p>
                     <p>• Click cellular tiles to rotate them 90° clockwise.</p>
                     <p>• Establish direct wire paths connecting source to core.</p>
                     <p>• Reach core receiver using minimum movements for Perfect badges.</p>
@@ -2584,18 +2584,18 @@ export default function App() {
                           <CheckSquare className="w-3.5 h-3.5 text-[#00f0ff]" />
                         </div>
                         <div className="text-left">
-                          <h4 className="font-mono text-[9px] font-black text-white uppercase tracking-wider flex items-center space-x-1.5">
+                          <h4 className="font-mono text-[12px] font-black text-white uppercase tracking-wider flex items-center space-x-1.5">
                             <span>DAILY RECON CHALLENGE</span>
-                            <span className="text-[7.5px] text-[#00f0ff] bg-[#00f0ff]/10 border border-[#00f0ff]/20 px-1.5 rounded-full font-bold">
+                            <span className="text-[10px] text-[#00f0ff] bg-[#00f0ff]/10 border border-[#00f0ff]/20 px-1.5 rounded-full font-bold">
                               {dailyMissions.filter(m => m.completed).length}/3 COMPLETE
                             </span>
                           </h4>
-                          <p className="text-[7.5px] text-zinc-500 font-mono uppercase tracking-widest leading-none mt-0.5">
+                          <p className="text-[10.5px] text-zinc-500 font-mono uppercase tracking-widest leading-none mt-0.5">
                             CORES RESET IN {formatMissionsTimeRemaining()}
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center space-x-1 text-zinc-500 font-mono text-[8px] uppercase">
+                      <div className="flex items-center space-x-1 text-zinc-500 font-mono text-[11px] uppercase">
                         <span>{showMissions ? "COLLAPSE" : "EXPAND"}</span>
                         {showMissions ? (
                           <ChevronUp className="w-3.5 h-3.5" />
@@ -2611,23 +2611,23 @@ export default function App() {
                           const pct = Math.min(100, Math.round((m.current / m.target) * 100));
                           return (
                             <div key={m.id} className="p-2 border border-zinc-900 bg-zinc-950/20 rounded-xl space-y-2">
-                              <div className="flex items-center justify-between text-[9px] font-mono">
+                              <div className="flex items-center justify-between text-[12px] font-mono">
                                 <div className="text-left max-w-[170px]">
                                   <p className={`font-bold uppercase tracking-wide leading-tight ${m.completed ? 'text-zinc-500 line-through' : 'text-white'}`}>
                                     {m.description}
                                   </p>
-                                  <p className="text-[7.5px] text-zinc-500 mt-0.5 uppercase">
+                                  <p className="text-[10.5px] text-zinc-500 mt-0.5 uppercase">
                                     Progress: <span className="text-[#00f0ff] font-bold">{m.current}</span> / {m.target}
                                   </p>
                                 </div>
                                 <div className="flex items-center space-x-1.5">
-                                  <div className="flex items-center space-x-0.5 text-[#ff007f] text-[8.5px] font-bold bg-[#ff007f]/5 border border-[#ff007f]/10 px-1.5 py-0.5 rounded">
+                                  <div className="flex items-center space-x-0.5 text-[#ff007f] text-[11.5px] font-bold bg-[#ff007f]/5 border border-[#ff007f]/10 px-1.5 py-0.5 rounded">
                                     <Gem className="w-2.5 h-2.5 text-[#ff007f]" />
                                     <span>+{m.reward} 💎</span>
                                   </div>
 
                                   {m.claimed ? (
-                                    <span className="text-[7.5px] text-[#10b981]/55 font-black uppercase tracking-wider px-2 py-1 bg-[#10b981]/5 border border-[#10b981]/15 rounded-lg select-none">
+                                    <span className="text-[10.5px] text-[#10b981]/55 font-black uppercase tracking-wider px-2 py-1 bg-[#10b981]/5 border border-[#10b981]/15 rounded-lg select-none">
                                       CLAIMED
                                     </span>
                                   ) : m.completed ? (
@@ -2701,17 +2701,17 @@ export default function App() {
                           id="btn-back-menu"
                           onMouseEnter={() => sfx.playHover()}
                           onClick={() => setScreen('menu')}
-                          className="flex items-center space-x-1 font-mono text-[10px] text-gray-400 hover:text-white px-2.5 py-1.5 border border-zinc-800 rounded-lg hover:border-zinc-700 transition bg-zinc-900/30"
+                          className="flex items-center space-x-1 font-mono text-[13px] text-gray-400 hover:text-white px-2.5 py-1.5 border border-zinc-800 rounded-lg hover:border-zinc-700 transition bg-zinc-900/30"
                         >
                           <ChevronLeft className="w-3 h-3" />
                           <span>CORES</span>
                         </button>
 
                         <div className="text-center">
-                          <span className="font-mono text-[8px] text-[#ff007f] font-bold tracking-widest uppercase block">
+                          <span className="font-mono text-[11px] text-[#ff007f] font-bold tracking-widest uppercase block">
                             CELL NETWORK {currentLevel.id}
                           </span>
-                          <h3 className="font-display font-black text-sm text-white leading-tight">
+                          <h3 className="font-display font-black text-base text-white leading-tight">
                             {currentLevel.name}
                           </h3>
                         </div>
@@ -2728,7 +2728,7 @@ export default function App() {
                               title="Show Guide Tooltips"
                             >
                               <Lightbulb className="w-3 h-3 text-[#00f0ff]" />
-                              <span className="font-mono text-[8px] font-bold tracking-wider uppercase">GUIDE</span>
+                              <span className="font-mono text-[11px] font-bold tracking-wider uppercase">GUIDE</span>
                             </button>
                           )}
 
@@ -2743,7 +2743,7 @@ export default function App() {
                             title="Restart Level Grid"
                           >
                             <RefreshCw className="w-3 h-3" />
-                            <span className="font-mono text-[8.5px] font-bold tracking-wider uppercase">RESTART</span>
+                            <span className="font-mono text-[11.5px] font-bold tracking-wider uppercase">RESTART</span>
                           </button>
                         </div>
                       </>
@@ -2752,7 +2752,7 @@ export default function App() {
 
                   {/* Streak Multiplier Ribbon (Gameplay) */}
                   {bypassStreak > 0 && (
-                    <div className="mb-2 px-3 py-1.5 bg-[#10b981]/5 border border-[#10b981]/20 rounded-xl flex items-center justify-between font-mono text-[9px] animate-pulse">
+                    <div className="mb-2 px-3 py-1.5 bg-[#10b981]/5 border border-[#10b981]/20 rounded-xl flex items-center justify-between font-mono text-[12px] animate-pulse">
                       <span className="text-zinc-400 font-medium flex items-center space-x-1">
                         <Flame className="w-3.5 h-3.5 text-[#10b981] animate-bounce" />
                         <span className="text-[#10b981] font-bold">STREAK MULTIPLIER ACTIVE</span>
@@ -2766,10 +2766,10 @@ export default function App() {
                   {/* Status metrics display (Super Compact Layout) */}
                   <div className="grid grid-cols-2 gap-2 mb-1.5">
                     <div className="border border-zinc-800/60 bg-zinc-900/20 rounded-xl p-2 flex flex-col items-center justify-center">
-                      <span className="text-[8px] text-gray-500 font-mono font-bold tracking-wider uppercase mb-0.5">
+                      <span className="text-[11px] text-gray-500 font-mono font-bold tracking-wider uppercase mb-0.5">
                         MOVES / TARGET
                       </span>
-                      <span className={`font-mono text-sm font-bold tracking-tight ${
+                      <span className={`font-mono text-base font-bold tracking-tight ${
                         moves <= currentLevel.minMoves ? 'text-[#00f0ff] glow-cyan' : 'text-[#ff007f]'
                       }`}>
                         {moves} <span className="text-[10px] text-gray-500 font-normal">/ {currentLevel.minMoves}</span>
@@ -2781,10 +2781,10 @@ export default function App() {
                         ? 'border-[#ff007f] bg-[#ff007f]/15 text-[#ff007f] animate-pulse shadow-[0_0_12px_rgba(255,0,127,0.3)]' 
                         : 'border-zinc-800/60 bg-zinc-900/20 text-white'
                     }`}>
-                      <span className="text-[8px] font-mono font-bold tracking-wider uppercase mb-0.5 text-center">
+                      <span className="text-[11px] font-mono font-bold tracking-wider uppercase mb-0.5 text-center">
                         TIME REMAINING
                       </span>
-                      <span className="font-mono text-sm font-bold tracking-tight flex items-center space-x-1">
+                      <span className="font-mono text-base font-bold tracking-tight flex items-center space-x-1">
                         <Clock className={`w-3.5 h-3.5 ${timeLeft <= 10 ? 'text-[#ff007f] animate-spin' : 'text-[#00f0ff]'}`} />
                         <span className={timeLeft <= 10 ? 'text-[#ff007f] font-black' : 'text-white'}>{timeLeft}s</span>
                       </span>
@@ -2795,7 +2795,7 @@ export default function App() {
                   <div id="interactive-grid-stage" className="relative flex justify-center items-center py-1">
                     
                     {/* Visual grid backing container (Compact p-3.5) */}
-                    <div className={`relative p-3.5 bg-zinc-950 border-2 rounded-2xl shadow-inner max-w-[260px] w-full aspect-square flex flex-col justify-between transition-all duration-300 ${
+                    <div className={`relative p-3.5 bg-zinc-950 border-2 rounded-2xl shadow-inner max-w-[340px] w-full aspect-square flex flex-col justify-between transition-all duration-300 ${
                       screenShake 
                         ? 'border-[#00f0ff] animate-shake shadow-[0_0_20px_rgba(0,240,255,0.4)] ring-2 ring-[#00f0ff]' 
                         : 'border-zinc-800/80'
@@ -2896,6 +2896,8 @@ export default function App() {
                       <div className={`grid gap-1 w-full aspect-square ${
                         currentLevel.gridSize === 5 ? 'grid-cols-5' : 
                         currentLevel.gridSize === 6 ? 'grid-cols-6' : 
+                        currentLevel.gridSize === 7 ? 'grid-cols-7' : 
+                        currentLevel.gridSize === 8 ? 'grid-cols-8' : 
                         'grid-cols-4'
                       }`}>
                         {Array.from({ length: currentLevel.gridSize || 4 }).map((_, r) => (
@@ -2978,9 +2980,9 @@ export default function App() {
                         <div className="absolute left-3 right-3 top-3 z-40 bg-[#121212]/95 backdrop-blur-md border border-[#10b981] rounded-xl p-3 shadow-[0_0_15px_rgba(16,185,129,0.35)] animate-fade-in flex flex-col font-mono select-none">
                           <div className="flex items-center space-x-1.5 mb-1 text-[#10b981]">
                             <Zap className="w-3.5 h-3.5 animate-pulse" />
-                            <span className="text-[9.5px] font-black tracking-wider uppercase">⚡ EMITTER (POWER IN)</span>
+                            <span className="text-[12.5px] font-black tracking-wider uppercase">⚡ EMITTER (POWER IN)</span>
                           </div>
-                          <p className="text-[8.5px] text-zinc-300 leading-normal uppercase">
+                          <p className="text-[11.5px] text-zinc-300 leading-normal uppercase">
                             The green IN emitter feeds energized current into the grid. Start here to route power through the circuit!
                           </p>
                           <div className="flex items-center justify-between mt-2 pt-1 border-t border-zinc-900">
@@ -2989,7 +2991,7 @@ export default function App() {
                                 setTutorialStep(0);
                                 sfx.playClick();
                               }}
-                              className="text-[8px] text-zinc-500 hover:text-zinc-400 uppercase tracking-widest transition"
+                              className="text-[11px] text-zinc-500 hover:text-zinc-400 uppercase tracking-widest transition"
                             >
                               SKIP
                             </button>
@@ -2998,7 +3000,7 @@ export default function App() {
                                 setTutorialStep(2);
                                 sfx.playClick();
                               }}
-                              className="px-2 py-0.5 bg-[#10b981] hover:bg-[#10b981]/90 text-black font-black text-[8px] rounded uppercase tracking-wider transition"
+                              className="px-2 py-0.5 bg-[#10b981] hover:bg-[#10b981]/90 text-black font-black text-[11px] rounded uppercase tracking-wider transition"
                             >
                               NEXT: RECEIVER &gt;
                             </button>
@@ -3017,9 +3019,9 @@ export default function App() {
                         <div className="absolute left-3 right-3 bottom-3 z-40 bg-[#121212]/95 backdrop-blur-md border border-[#ff007f] rounded-xl p-3 shadow-[0_0_15px_rgba(255,0,127,0.35)] animate-fade-in flex flex-col font-mono select-none">
                           <div className="flex items-center space-x-1.5 mb-1 text-[#ff007f]">
                             <Trophy className="w-3.5 h-3.5 animate-pulse" />
-                            <span className="text-[9.5px] font-black tracking-wider uppercase">🎯 RECEIVER (POWER OUT)</span>
+                            <span className="text-[12.5px] font-black tracking-wider uppercase">🎯 RECEIVER (POWER OUT)</span>
                           </div>
-                          <p className="text-[8.5px] text-zinc-300 leading-normal uppercase">
+                          <p className="text-[11.5px] text-zinc-300 leading-normal uppercase">
                             The pink OUT receiver is your objective. Link the laser beam from IN to OUT to complete the system decryption!
                           </p>
                           <div className="flex items-center justify-between mt-2 pt-1 border-t border-zinc-900">
@@ -3028,7 +3030,7 @@ export default function App() {
                                 setTutorialStep(0);
                                 sfx.playClick();
                               }}
-                              className="text-[8px] text-zinc-500 hover:text-zinc-400 uppercase tracking-widest transition"
+                              className="text-[11px] text-zinc-500 hover:text-zinc-400 uppercase tracking-widest transition"
                             >
                               SKIP
                             </button>
@@ -3037,7 +3039,7 @@ export default function App() {
                                 setTutorialStep(3);
                                 sfx.playClick();
                               }}
-                              className="px-2 py-0.5 bg-[#ff007f] text-black font-black text-[8px] rounded uppercase tracking-wider hover:bg-[#ff007f]/90 transition"
+                              className="px-2 py-0.5 bg-[#ff007f] text-black font-black text-[11px] rounded uppercase tracking-wider hover:bg-[#ff007f]/90 transition"
                             >
                               NEXT: ROTATE &gt;
                             </button>
@@ -3056,20 +3058,20 @@ export default function App() {
                         <div className="absolute left-3 right-3 bottom-3 z-40 bg-[#121212]/95 backdrop-blur-md border border-[#00f0ff] rounded-xl p-3 shadow-[0_0_15px_rgba(0,240,255,0.35)] animate-fade-in flex flex-col font-mono select-none">
                           <div className="flex items-center space-x-1.5 mb-1 text-[#00f0ff]">
                             <RefreshCw className="w-3.5 h-3.5 animate-spin-slow" />
-                            <span className="text-[9.5px] font-black tracking-wider uppercase">🔄 INTERACTIVE MATRIX TILES</span>
+                            <span className="text-[12.5px] font-black tracking-wider uppercase">🔄 INTERACTIVE MATRIX TILES</span>
                           </div>
-                          <p className="text-[8.5px] text-zinc-300 leading-normal uppercase">
+                          <p className="text-[11.5px] text-zinc-300 leading-normal uppercase">
                             Tap the pulsing cyan cell to rotate its internal pathway by 90°. Form a connection with the lowest moves possible!
                           </p>
                           <div className="flex items-center justify-between mt-2 pt-1 border-t border-zinc-900">
-                            <span className="text-[7.5px] text-zinc-500 uppercase">Interactive Walkthrough</span>
+                            <span className="text-[10.5px] text-zinc-500 uppercase">Interactive Walkthrough</span>
                             <button 
                               onClick={() => {
                                 setTutorialStep(0);
                                 sfx.playPowerConnected();
                                 triggerToast("TUTORIAL COMPLETE: LET'S PLAY!", "success");
                               }}
-                              className="px-2.5 py-0.5 bg-[#00f0ff] text-black font-black text-[8px] rounded uppercase tracking-wider hover:bg-[#00f0ff]/90 animate-pulse transition"
+                              className="px-2.5 py-0.5 bg-[#00f0ff] text-black font-black text-[11px] rounded uppercase tracking-wider hover:bg-[#00f0ff]/90 animate-pulse transition"
                             >
                               READY
                             </button>
@@ -3086,14 +3088,14 @@ export default function App() {
                               <Gem className="w-5 h-5 text-[#ff007f]" />
                             </div>
 
-                            <h4 className="font-mono font-black text-xs text-white uppercase tracking-wider">
+                            <h4 className="font-mono font-black text-sm text-white uppercase tracking-wider">
                               DIAMOND REQUIRED
                             </h4>
-                            <p className="text-[8px] text-zinc-500 font-mono mt-0.5 uppercase tracking-widest text-[#ff007f]">
+                            <p className="text-[11px] text-zinc-500 font-mono mt-0.5 uppercase tracking-widest text-[#ff007f]">
                               HINT PROTOCOL LOCKED
                             </p>
 
-                            <p className="text-[9px] text-zinc-400 font-mono mt-2 leading-relaxed">
+                            <p className="text-[12px] text-zinc-400 font-mono mt-2 leading-relaxed">
                               You need <span className="text-[#ff007f] font-bold">1 💎</span> to deploy a stabilizer hint. Convert credits now:
                             </p>
 
@@ -3110,7 +3112,7 @@ export default function App() {
                                   setShowPurchasePopup(false);
                                 }}
                                 disabled={credits < 100}
-                                className={`w-full py-2 border font-mono text-[9px] font-bold rounded-xl transition-all active:scale-95 flex items-center justify-center space-x-1.5 ${
+                                className={`w-full py-2 border font-mono text-[12px] font-bold rounded-xl transition-all active:scale-95 flex items-center justify-center space-x-1.5 ${
                                   credits >= 100
                                     ? 'border-[#00f0ff]/50 bg-[#00f0ff]/10 text-[#00f0ff] hover:bg-[#00f0ff]/20 shadow-[0_0_12px_rgba(0,240,255,0.15)]'
                                     : 'border-zinc-850 bg-zinc-900/40 text-zinc-600 cursor-not-allowed'
@@ -3120,14 +3122,14 @@ export default function App() {
                                 <span>BUY 1 💎 FOR 100 CR</span>
                               </button>
 
-                              <div className="flex items-center justify-between text-[8px] font-mono text-zinc-500 px-1">
+                              <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500 px-1">
                                 <span>YOUR CREDITS:</span>
                                 <span className="text-white font-bold">{credits} CR</span>
                               </div>
 
                               <button
                                 onClick={() => setShowPurchasePopup(false)}
-                                className="w-full py-1 border border-zinc-850 bg-zinc-900/20 text-zinc-500 hover:text-white rounded-lg font-mono text-[8.5px] uppercase tracking-wider active:scale-95 transition"
+                                className="w-full py-1 border border-zinc-850 bg-zinc-900/20 text-zinc-500 hover:text-white rounded-lg font-mono text-[11.5px] uppercase tracking-wider active:scale-95 transition"
                               >
                                 CANCEL
                               </button>
