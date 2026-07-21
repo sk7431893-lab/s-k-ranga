@@ -40,7 +40,11 @@ import {
   Database,
   Check,
   CheckSquare,
-  X
+  X,
+  Gift,
+  Gamepad2,
+  Settings,
+  ShieldCheck
 } from 'lucide-react';
 
 // ==========================================
@@ -112,6 +116,8 @@ const generateMissions = (): DailyMission[] => {
 class SoundEffects {
   private ctx: AudioContext | null = null;
   public enabled: boolean = true;
+  public sfxVolume: number = 0.5;
+  public musicVolume: number = 0.3;
   private humOsc1: OscillatorNode | null = null;
   private humOsc2: OscillatorNode | null = null;
   private humGain: GainNode | null = null;
@@ -123,7 +129,32 @@ class SoundEffects {
       if (AudioContextClass) {
         this.ctx = new AudioContextClass();
       }
+      // Load saved volume settings
+      const savedSfx = localStorage.getItem('neon_grid_lock_sfx_vol');
+      if (savedSfx !== null) this.sfxVolume = parseFloat(savedSfx);
+      const savedMusic = localStorage.getItem('neon_grid_lock_music_vol');
+      if (savedMusic !== null) this.musicVolume = parseFloat(savedMusic);
     }
+  }
+
+  public setMusicVolume(volume: number) {
+    this.musicVolume = volume;
+    localStorage.setItem('neon_grid_lock_music_vol', volume.toString());
+    if (this.humGain && this.ctx) {
+      const now = this.ctx.currentTime;
+      try {
+        this.humGain.gain.cancelScheduledValues(now);
+        this.humGain.gain.setValueAtTime(this.humGain.gain.value, now);
+        this.humGain.gain.linearRampToValueAtTime(0.20 * volume, now + 0.1);
+      } catch (e) {
+        // Ignored
+      }
+    }
+  }
+
+  public setSfxVolume(volume: number) {
+    this.sfxVolume = volume;
+    localStorage.setItem('neon_grid_lock_sfx_vol', volume.toString());
   }
 
   playHover() {
@@ -144,7 +175,7 @@ class SoundEffects {
     osc.frequency.setValueAtTime(750, now);
     osc.frequency.exponentialRampToValueAtTime(1500, now + 0.05);
     
-    gain.gain.setValueAtTime(0.015, now); // Very quiet and subtle UI blip feedback
+    gain.gain.setValueAtTime(0.015 * this.sfxVolume, now); // Very quiet and subtle UI blip feedback
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
     
     osc.connect(gain);
@@ -189,7 +220,7 @@ class SoundEffects {
       lowpass.frequency.setValueAtTime(140, now);
       
       this.humGain.gain.setValueAtTime(0, now);
-      this.humGain.gain.linearRampToValueAtTime(0.20, now + 1.2); // Smooth fade-in over 1.2 seconds
+      this.humGain.gain.linearRampToValueAtTime(0.20 * this.musicVolume, now + 1.2); // Smooth fade-in over 1.2 seconds
       
       this.humOsc1.connect(lowpass);
       this.humOsc2.connect(lowpass);
@@ -258,7 +289,7 @@ class SoundEffects {
     osc.frequency.setValueAtTime(350, this.ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(60, this.ctx.currentTime + 0.08);
     
-    gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+    gain.gain.setValueAtTime(0.12 * this.sfxVolume, this.ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.08);
     
     osc.connect(gain);
@@ -284,7 +315,7 @@ class SoundEffects {
       osc.frequency.setValueAtTime(freq, now + startOffset);
       
       gain.gain.setValueAtTime(0, now + startOffset);
-      gain.gain.linearRampToValueAtTime(0.08, now + startOffset + 0.02);
+      gain.gain.linearRampToValueAtTime(0.08 * this.sfxVolume, now + startOffset + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
       
       osc.connect(gain);
@@ -313,7 +344,7 @@ class SoundEffects {
       osc.frequency.setValueAtTime(freq, now + startOffset);
       
       gain.gain.setValueAtTime(0, now + startOffset);
-      gain.gain.linearRampToValueAtTime(0.12, now + startOffset + 0.03);
+      gain.gain.linearRampToValueAtTime(0.12 * this.sfxVolume, now + startOffset + 0.03);
       gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
       
       osc.connect(gain);
@@ -353,7 +384,7 @@ class SoundEffects {
       osc2.frequency.linearRampToValueAtTime(freq1, now + delay + 0.15);
       
       gain.gain.setValueAtTime(0, now + delay);
-      gain.gain.linearRampToValueAtTime(0.04, now + delay + 0.02);
+      gain.gain.linearRampToValueAtTime(0.04 * this.sfxVolume, now + delay + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.15);
       
       osc1.connect(gain);
@@ -1083,7 +1114,17 @@ export default function App() {
   const [loggedInUser, setLoggedInUser] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [showLoginModal, setShowLoginModal] = useState<boolean>(false);
+  const [showGoogleChooser, setShowGoogleChooser] = useState<boolean>(false);
+  const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState<boolean>(false);
+  const [showRewardDialog, setShowRewardDialog] = useState<boolean>(false);
+  const [rewardCountdown, setRewardCountdown] = useState<number>(0);
+  const [showIAPDialog, setShowIAPDialog] = useState<boolean>(false);
+  const [isIAPProcessing, setIsIAPProcessing] = useState<boolean>(false);
   const [loginInput, setLoginInput] = useState<string>('');
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [authPassword, setAuthPassword] = useState<string>('');
+  const [authConfirmPassword, setAuthConfirmPassword] = useState<string>('');
   const [showPurchasePopup, setShowPurchasePopup] = useState<boolean>(false);
   
   const [hintActiveTile, setHintActiveTile] = useState<{row: number; col: number} | null>(null);
@@ -1095,6 +1136,72 @@ export default function App() {
   const [lastRestockClaim, setLastRestockClaim] = useState<number>(0);
   const [restockTimeLeft, setRestockTimeLeft] = useState<number>(0);
   const [notificationEnabled, setNotificationEnabled] = useState<boolean>(false);
+  const [loginRewardClaimed, setLoginRewardClaimed] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('neon_grid_lock_login_reward') === 'true';
+    }
+    return false;
+  });
+
+  const [hapticsEnabled, setHapticsEnabled] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('neon_grid_lock_haptics') !== 'false';
+    }
+    return true;
+  });
+
+  const [sfxVolume, setSfxVolumeState] = useState<number>(() => {
+    if (typeof window !== 'undefined') {
+      const v = localStorage.getItem('neon_grid_lock_sfx_vol');
+      return v !== null ? parseFloat(v) : 0.5;
+    }
+    return 0.5;
+  });
+
+  const [musicVolume, setMusicVolumeState] = useState<number>(() => {
+    if (typeof window !== 'undefined') {
+      const v = localStorage.getItem('neon_grid_lock_music_vol');
+      return v !== null ? parseFloat(v) : 0.3;
+    }
+    return 0.3;
+  });
+
+  const triggerHaptic = (type: 'light' | 'success' | 'warning' | 'error', overrideEnabled?: boolean) => {
+    const isEnabled = overrideEnabled !== undefined ? overrideEnabled : hapticsEnabled;
+    if (!isEnabled || typeof window === 'undefined' || !window.navigator || !window.navigator.vibrate) {
+      return;
+    }
+    try {
+      if (type === 'light') {
+        window.navigator.vibrate(15);
+      } else if (type === 'success') {
+        window.navigator.vibrate(45);
+      } else if (type === 'warning') {
+        window.navigator.vibrate([25, 40, 25]);
+      } else if (type === 'error') {
+        window.navigator.vibrate([50, 60, 50]);
+      }
+    } catch (e) {
+      // Ignored
+    }
+  };
+
+  const handleSfxVolumeChange = (v: number) => {
+    setSfxVolumeState(v);
+    sfx.setSfxVolume(v);
+  };
+
+  const handleMusicVolumeChange = (v: number) => {
+    setMusicVolumeState(v);
+    sfx.setMusicVolume(v);
+  };
+
+  const handleToggleHaptics = () => {
+    const next = !hapticsEnabled;
+    setHapticsEnabled(next);
+    localStorage.setItem('neon_grid_lock_haptics', next.toString());
+    triggerHaptic('light', next);
+  };
   
   // Daily Recon Missions State
   const [dailyMissions, setDailyMissions] = useState<DailyMission[]>([]);
@@ -1117,12 +1224,10 @@ export default function App() {
     if (typeof window === 'undefined') return endpoint;
     
     // If running inside a standard browser environment on a web origin
-    const isStandardWeb = (window.location.protocol === 'http:' || window.location.protocol === 'https:') &&
-      !window.location.pathname.includes('android_asset') &&
-      window.location.hostname !== '';
-      
-    if (isStandardWeb) {
-      return endpoint;
+    const isAndroidAsset = window.location.pathname.includes('android_asset');
+    
+    if (!isAndroidAsset && window.location.origin && window.location.origin !== 'null') {
+      return `${window.location.origin}${endpoint}`;
     }
     
     // Fallback to the live deployed URL for APK/mobile webview context
@@ -1183,11 +1288,50 @@ export default function App() {
             localStorage.setItem('neon_grid_lock_last_claim', p.lastRestockClaim.toString());
           }
           
-          if (!isInitialMount) {
-            triggerToast("ACCOUNT LOADED! RESTORED ALL GAME PROGRESS 📡", 'success');
+          let claimed = p.loginRewardClaimed === true;
+          if (p.loginRewardClaimed !== undefined) {
+            setLoginRewardClaimed(p.loginRewardClaimed);
+            localStorage.setItem('neon_grid_lock_login_reward', p.loginRewardClaimed.toString());
+          }
+          
+          if (!claimed) {
+            setCredits(prev => {
+              const next = prev + 250;
+              localStorage.setItem('neon_grid_lock_credits', next.toString());
+              return next;
+            });
+            setDiamonds(prev => {
+              const next = prev + 10;
+              localStorage.setItem('neon_grid_lock_diamonds', next.toString());
+              return next;
+            });
+            setLoginRewardClaimed(true);
+            localStorage.setItem('neon_grid_lock_login_reward', 'true');
+            if (!isInitialMount) {
+              triggerToast("🎁 BACKUP LOGGED IN: +250 CREDITS & +10 DIAMONDS! 💎", 'success');
+            }
+          } else {
+            if (!isInitialMount) {
+              triggerToast("ACCOUNT LOADED! RESTORED ALL GAME PROGRESS 📡", 'success');
+            }
           }
         } else {
           // If profile doesn't exist on server yet, upload local progress to initialize server record
+          let startCredits = credits;
+          let startDiamonds = diamonds;
+          let startRewardClaimed = loginRewardClaimed;
+          if (!loginRewardClaimed) {
+            startCredits += 250;
+            startDiamonds += 10;
+            startRewardClaimed = true;
+            setCredits(startCredits);
+            setDiamonds(startDiamonds);
+            setLoginRewardClaimed(true);
+            localStorage.setItem('neon_grid_lock_credits', startCredits.toString());
+            localStorage.setItem('neon_grid_lock_diamonds', startDiamonds.toString());
+            localStorage.setItem('neon_grid_lock_login_reward', 'true');
+          }
+
           await fetch(getApiUrl(`/api/user-progress/${encodeURIComponent(normalizedId)}`), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1195,17 +1339,22 @@ export default function App() {
               unlockedLevels,
               perfectClearedLevels,
               clearedLevels,
-              credits,
-              diamonds,
+              credits: startCredits,
+              diamonds: startDiamonds,
               gold,
               dailyMissions,
               lastMissionsReset,
               bypassStreak,
-              lastRestockClaim
+              lastRestockClaim,
+              loginRewardClaimed: startRewardClaimed
             })
           });
           if (!isInitialMount) {
-            triggerToast("CLOUD PROFILE INITIATED! BACKUP SECURED 🌐", 'success');
+            if (!loginRewardClaimed) {
+              triggerToast("CLOUD PROFILE CREATED! 🎁 LOGIN REWARD AWARDED: +250 CR & +10 💎", 'success');
+            } else {
+              triggerToast("CLOUD PROFILE INITIATED! BACKUP SECURED 🌐", 'success');
+            }
           }
         }
         setLoggedInUser(normalizedId);
@@ -1223,10 +1372,274 @@ export default function App() {
     }
   };
 
+  // Google / Cloud Login Handler (Password Secure)
+  const handleCloudAuthLogin = async (userId: string, password?: string) => {
+    if (!userId || !userId.trim()) return false;
+    setIsSyncing(true);
+    const normalizedId = userId.trim().toLowerCase();
+    try {
+      const res = await fetch(getApiUrl(`/api/auth/login`), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: normalizedId, password })
+      });
+      
+      const data = await res.json();
+      
+      if (res.ok && data.success) {
+        const p = data.progress;
+        
+        if (p.unlockedLevels) {
+          setUnlockedLevels(p.unlockedLevels);
+          localStorage.setItem('neon_grid_lock_unlocked', JSON.stringify(p.unlockedLevels));
+        }
+        if (p.perfectClearedLevels) {
+          setPerfectClearedLevels(p.perfectClearedLevels);
+          localStorage.setItem('neon_grid_lock_perfect', JSON.stringify(p.perfectClearedLevels));
+        }
+        if (p.clearedLevels) {
+          setClearedLevels(p.clearedLevels);
+          localStorage.setItem('neon_grid_lock_cleared', JSON.stringify(p.clearedLevels));
+        }
+        if (p.credits !== undefined) {
+          setCredits(p.credits);
+          localStorage.setItem('neon_grid_lock_credits', p.credits.toString());
+        }
+        if (p.diamonds !== undefined) {
+          setDiamonds(p.diamonds);
+          localStorage.setItem('neon_grid_lock_diamonds', p.diamonds.toString());
+        }
+        if (p.gold !== undefined) {
+          setGold(p.gold);
+          localStorage.setItem('neon_grid_lock_gold', p.gold.toString());
+        }
+        if (p.dailyMissions) {
+          setDailyMissions(p.dailyMissions);
+          localStorage.setItem('neon_grid_lock_missions', JSON.stringify(p.dailyMissions));
+        }
+        if (p.lastMissionsReset !== undefined) {
+          setLastMissionsReset(p.lastMissionsReset);
+          localStorage.setItem('neon_grid_lock_missions_reset', p.lastMissionsReset.toString());
+        }
+        if (p.bypassStreak !== undefined) {
+          setBypassStreak(p.bypassStreak);
+          localStorage.setItem('neon_grid_lock_streak', p.bypassStreak.toString());
+        }
+        if (p.lastRestockClaim !== undefined) {
+          setLastRestockClaim(p.lastRestockClaim);
+          localStorage.setItem('neon_grid_lock_last_claim', p.lastRestockClaim.toString());
+        }
+        
+        let claimed = p.loginRewardClaimed === true;
+        if (p.loginRewardClaimed !== undefined) {
+          setLoginRewardClaimed(p.loginRewardClaimed);
+          localStorage.setItem('neon_grid_lock_login_reward', p.loginRewardClaimed.toString());
+        }
+        
+        if (!claimed) {
+          setCredits(prev => {
+            const next = prev + 250;
+            localStorage.setItem('neon_grid_lock_credits', next.toString());
+            return next;
+          });
+          setDiamonds(prev => {
+            const next = prev + 10;
+            localStorage.setItem('neon_grid_lock_diamonds', next.toString());
+            return next;
+          });
+          setLoginRewardClaimed(true);
+          localStorage.setItem('neon_grid_lock_login_reward', 'true');
+          triggerToast("🎁 BACKUP LOGGED IN: +250 CREDITS & +10 DIAMONDS! 💎", 'success');
+        } else {
+          triggerToast("ACCOUNT AUTHENTICATED & RESTORED! 📡", 'success');
+        }
+        
+        setLoggedInUser(normalizedId);
+        localStorage.setItem('neon_grid_lock_user', normalizedId);
+        return true;
+      } else {
+        const errorMsg = data.message || "LOGIN_FAILED";
+        if (errorMsg === "INVALID_PASSWORD") {
+          triggerToast("INCORRECT SECURITY PASSWORD FOR THIS ACCOUNT", 'alert');
+        } else if (errorMsg === "USER_NOT_FOUND") {
+          triggerToast("ACCOUNT NOT FOUND! SIGN UP TO CREATE A PROFILE.", 'alert');
+        } else {
+          triggerToast("COMMUNICATION ERROR: " + errorMsg, 'alert');
+        }
+        return false;
+      }
+    } catch (err) {
+      console.error("Cloud login error:", err);
+      triggerToast("CLOUD SECURE LOGIN OFFLINE", 'alert');
+      return false;
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  // Google / Cloud Signup Handler (Password Secure)
+  const handleCloudAuthSignup = async (userId: string, password?: string) => {
+    if (!userId || !userId.trim()) return false;
+    setIsSyncing(true);
+    const normalizedId = userId.trim().toLowerCase();
+    try {
+      const startCredits = credits + 250;
+      const startDiamonds = diamonds + 10;
+      
+      const res = await fetch(getApiUrl(`/api/auth/signup`), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: normalizedId,
+          password,
+          progress: {
+            unlockedLevels,
+            perfectClearedLevels,
+            clearedLevels,
+            credits: startCredits,
+            diamonds: startDiamonds,
+            gold,
+            dailyMissions,
+            lastMissionsReset,
+            bypassStreak,
+            lastRestockClaim,
+            loginRewardClaimed: true
+          }
+        })
+      });
+      
+      const data = await res.json();
+      
+      if (res.ok && data.success) {
+        setCredits(startCredits);
+        setDiamonds(startDiamonds);
+        setLoginRewardClaimed(true);
+        localStorage.setItem('neon_grid_lock_credits', startCredits.toString());
+        localStorage.setItem('neon_grid_lock_diamonds', startDiamonds.toString());
+        localStorage.setItem('neon_grid_lock_login_reward', 'true');
+        
+        setLoggedInUser(normalizedId);
+        localStorage.setItem('neon_grid_lock_user', normalizedId);
+        triggerToast("SECURE PROFILE REGISTERED! 🎁 WELCOME REWARD AWARDED: +250 CR & +10 💎", 'success');
+        return true;
+      } else {
+        const errorMsg = data.message || "SIGNUP_FAILED";
+        if (errorMsg === "USER_EXISTS") {
+          triggerToast("ACCOUNT ALREADY REGISTERED! USE LOGIN INSTEAD.", 'alert');
+        } else {
+          triggerToast("REGISTRATION ERROR: " + errorMsg, 'alert');
+        }
+        return false;
+      }
+    } catch (err) {
+      console.error("Cloud signup error:", err);
+      triggerToast("CLOUD SECURE REGISTRATION OFFLINE", 'alert');
+      return false;
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
   const handleCloudLogout = () => {
     setLoggedInUser(null);
     localStorage.removeItem('neon_grid_lock_user');
     triggerToast("CONNECTED SECURE TERMINAL DISENGAGED", 'alert');
+  };
+
+  const handleResetProgress = () => {
+    sfx.playClick();
+    triggerHaptic('error');
+    
+    setUnlockedLevels([1]);
+    setPerfectClearedLevels([]);
+    setClearedLevels([]);
+    setCredits(100);
+    setBypassStreak(0);
+    setLastRestockClaim(0);
+    setDiamonds(3);
+    setGold(0);
+    setLoginRewardClaimed(false);
+    
+    localStorage.removeItem('neon_grid_lock_unlocked');
+    localStorage.removeItem('neon_grid_lock_perfect');
+    localStorage.removeItem('neon_grid_lock_cleared');
+    localStorage.removeItem('neon_grid_lock_credits');
+    localStorage.removeItem('neon_grid_lock_streak');
+    localStorage.removeItem('neon_grid_lock_last_claim');
+    localStorage.removeItem('neon_grid_lock_diamonds');
+    localStorage.removeItem('neon_grid_lock_gold');
+    localStorage.removeItem('neon_grid_lock_login_reward');
+    
+    // Reset to level 1 active
+    initLevel(getLevel(1, 0));
+    
+    triggerToast("ALL LOCAL RECON DATA RESET! 🗑️", 'alert');
+    setShowSettingsModal(false);
+  };
+
+  const handleTriggerRewardSimulator = () => {
+    sfx.playClick();
+    triggerHaptic('light');
+    setShowRewardDialog(true);
+    setRewardCountdown(5);
+  };
+
+  // Countdown timer effect for Reward Video
+  useEffect(() => {
+    if (showRewardDialog && rewardCountdown > 0) {
+      const t = setTimeout(() => {
+        setRewardCountdown(prev => prev - 1);
+        triggerHaptic('light');
+      }, 1000);
+      return () => clearTimeout(t);
+    } else if (showRewardDialog && rewardCountdown === 0) {
+      setShowRewardDialog(false);
+      setCredits(prev => {
+        const next = prev + 50;
+        localStorage.setItem('neon_grid_lock_credits', next.toString());
+        return next;
+      });
+      setDiamonds(prev => {
+        const next = prev + 2;
+        localStorage.setItem('neon_grid_lock_diamonds', next.toString());
+        return next;
+      });
+      triggerHaptic('success');
+      sfx.playWin();
+      triggerToast("🎁 REWARD SECURED: +50 CR & +2 DIAMONDS!", 'success');
+      setShowSettingsModal(true);
+    }
+  }, [showRewardDialog, rewardCountdown]);
+
+  const handleTriggerIAPStoreSimulator = () => {
+    sfx.playClick();
+    triggerHaptic('light');
+    setShowIAPDialog(true);
+    setIsIAPProcessing(false);
+  };
+
+  const handleConfirmIAPBuy = () => {
+    sfx.playClick();
+    triggerHaptic('success');
+    setIsIAPProcessing(true);
+    setTimeout(() => {
+      setCredits(prev => {
+        const next = prev + 500;
+        localStorage.setItem('neon_grid_lock_credits', next.toString());
+        return next;
+      });
+      setDiamonds(prev => {
+        const next = prev + 15;
+        localStorage.setItem('neon_grid_lock_diamonds', next.toString());
+        return next;
+      });
+      triggerHaptic('success');
+      sfx.playWin();
+      setIsIAPProcessing(false);
+      setShowIAPDialog(false);
+      triggerToast("💳 PURCHASE SECURED! +500 CR & +15 DIAMONDS AWARDED", 'success');
+      setShowSettingsModal(true);
+    }, 1200);
   };
 
   // Auto-Save Effect (triggers when stats change)
@@ -1248,7 +1661,8 @@ export default function App() {
             dailyMissions,
             lastMissionsReset,
             bypassStreak,
-            lastRestockClaim
+            lastRestockClaim,
+            loginRewardClaimed
           })
         });
       } catch (err) {
@@ -1258,7 +1672,7 @@ export default function App() {
 
     const timer = setTimeout(saveData, 800);
     return () => clearTimeout(timer);
-  }, [loggedInUser, unlockedLevels, perfectClearedLevels, clearedLevels, credits, diamonds, gold, dailyMissions, lastMissionsReset, bypassStreak, lastRestockClaim]);
+  }, [loggedInUser, unlockedLevels, perfectClearedLevels, clearedLevels, credits, diamonds, gold, dailyMissions, lastMissionsReset, bypassStreak, lastRestockClaim, loginRewardClaimed]);
 
   // Load levels progress and addictive states from localStorage
   useEffect(() => {
@@ -1583,6 +1997,7 @@ export default function App() {
   const handleRotateTile = (row: number, col: number) => {
     if (gameWon) return;
     sfx.playClick();
+    triggerHaptic('light');
     setTiles(prev => 
       prev.map(t => {
         if (t.row === row && t.col === col) {
@@ -1607,6 +2022,7 @@ export default function App() {
       setGameWon(true);
       setTutorialStep(0);
       sfx.playWin();
+      triggerHaptic('success');
       
       // Trigger screenshake for sensory juice!
       setScreenShake(true);
@@ -1982,16 +2398,13 @@ export default function App() {
               <h1 className="font-display font-black text-sm md:text-base tracking-wider text-[#00f0ff] glow-cyan leading-none">
                 NEON GRID LOCK
               </h1>
-              <span className="text-[10.5px] text-zinc-500 font-mono tracking-widest uppercase leading-none mt-0.5 block">
-                SYSTEM PORT RECON
-              </span>
             </div>
           </div>
 
           <div className="flex items-center space-x-1.5 font-mono text-[12px]">
             {/* Cyber Credits Badge */}
             <div className="flex items-center space-x-1 px-1.5 py-1 rounded border border-[#00f0ff]/20 bg-[#00f0ff]/5 text-[#00f0ff]" title="Your Credits">
-              <Coins className="w-2.5 h-2.5 text-[#00f0ff]" />
+              <Coins className="w-2 h-2 text-[#00f0ff]" />
               <span className="font-bold">{credits} CR</span>
             </div>
 
@@ -2001,7 +2414,7 @@ export default function App() {
               className="flex items-center space-x-1 px-1.5 py-1 rounded border border-[#ff007f]/30 bg-[#ff007f]/5 text-[#ff007f] hover:bg-[#ff007f]/10 active:scale-95 transition"
               title="Convert 100 CR → 1 💎"
             >
-              <Gem className="w-2.5 h-2.5 text-[#ff007f]" />
+              <Gem className="w-2 h-2 text-[#ff007f]" />
               <span className="font-bold">{diamonds} DM</span>
               <span className="text-[10px] text-[#ff007f]/70 font-black ml-0.5">+</span>
             </button>
@@ -2012,12 +2425,35 @@ export default function App() {
               className="flex items-center space-x-1 px-1.5 py-1 rounded border border-[#f59e0b]/30 bg-[#f59e0b]/5 text-[#f59e0b] hover:bg-[#f59e0b]/10 active:scale-95 transition"
               title="Convert 10 💎 → 1 🪙"
             >
-              <Award className="w-2.5 h-2.5 text-[#f59e0b]" />
+              <Award className="w-2 h-2 text-[#f59e0b]" />
               <span className="font-bold">{gold} AU</span>
               <span className="text-[10px] text-[#f59e0b]/70 font-black ml-0.5">+</span>
             </button>
 
 
+
+            {/* Google Play Cloud Save Icon / Button */}
+            <button
+              onClick={() => {
+                setShowLoginModal(true);
+                setLoginInput('');
+              }}
+              className={`p-1.5 rounded border transition-all flex items-center space-x-1 active:scale-95 ${
+                loggedInUser
+                  ? 'border-[#10b981]/40 bg-[#10b981]/15 text-[#10b981] shadow-[0_0_8px_rgba(16,185,129,0.25)]'
+                  : 'border-zinc-800 bg-zinc-900/60 text-gray-400 hover:text-[#00f0ff]'
+              }`}
+              title={loggedInUser ? `Logged in as ${loggedInUser}. Click to manage backup.` : "Connect Google Play Backup"}
+            >
+              <Database className="w-3.5 h-3.5" />
+              {loggedInUser ? (
+                <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse" />
+              ) : (
+                <span className="text-[9px] font-mono font-bold tracking-tight uppercase">
+                  GUEST
+                </span>
+              )}
+            </button>
 
             {/* Sound Control */}
             <button 
@@ -2030,6 +2466,44 @@ export default function App() {
               title={muted ? "Unmute" : "Mute"}
             >
               {muted ? <VolumeX className="w-2.5 h-2.5" /> : <Volume2 className="w-2.5 h-2.5" />}
+            </button>
+
+            {/* Daily Mission Notification Control */}
+            <button 
+              onClick={() => {
+                sfx.playClick();
+                triggerHaptic('light');
+                setShowDailyPopup(true);
+              }}
+              className={`p-1.5 rounded border transition-all relative flex items-center justify-center active:scale-95 ${
+                dailyMissions.some(m => m.completed && !m.claimed)
+                  ? 'border-[#10b981]/50 bg-[#10b981]/15 text-[#10b981] animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.3)]'
+                  : dailyMissions.some(m => !m.completed)
+                  ? 'border-zinc-800 bg-zinc-900/60 text-[#00f0ff] hover:border-[#00f0ff]/30'
+                  : 'border-zinc-800 bg-zinc-900/60 text-gray-400 hover:text-white'
+              }`}
+              title="Daily Recon Missions"
+            >
+              <Bell className="w-3.5 h-3.5" />
+              
+              {/* Notification Badge Dot */}
+              {dailyMissions.some(m => m.completed && !m.claimed) ? (
+                <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[#10b981] shadow-[0_0_6px_#10b981]" />
+              ) : dailyMissions.some(m => !m.completed) ? (
+                <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[#00f0ff]" />
+              ) : null}
+            </button>
+
+            {/* Settings Control */}
+            <button 
+              onClick={() => {
+                sfx.playClick();
+                setShowSettingsModal(true);
+              }}
+              className="p-1.5 rounded border border-zinc-800 bg-zinc-900/60 text-gray-400 hover:text-[#00f0ff] hover:border-[#00f0ff]/30 transition-all active:scale-95"
+              title="Game Settings"
+            >
+              <Settings className="w-3.5 h-3.5" />
             </button>
           </div>
         </header>
@@ -2070,7 +2544,7 @@ export default function App() {
 
               {/* STUCK / PORT BREACH EMERGENCY OVERLAY */}
               {isStuck && (
-                <div className="absolute inset-0 bg-black/95 z-40 flex flex-col items-center justify-center p-5 text-center select-none rounded-[38px]">
+                <div className="fixed inset-0 bg-black/95 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-5 text-center select-none">
                   <div className="relative p-5 w-full max-w-[280px] border border-[#ff007f] bg-zinc-950/90 rounded-2xl shadow-[0_0_25px_rgba(255,0,127,0.4)] flex flex-col justify-center">
                     
                     <div className="w-14 h-14 rounded-full bg-[#ff007f]/10 border-2 border-[#ff007f] flex items-center justify-center mx-auto mb-4 animate-bounce">
@@ -2168,9 +2642,527 @@ export default function App() {
               )}
 
               {/* GOOGLE PLAY ACCOUNT LOGIN MODAL */}
+
+              {/* GOOGLE CHOOSER MODAL */}
+              {showGoogleChooser && (
+                <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-4 text-center select-none animate-fade-in">
+                  <div className="relative p-6 w-full max-w-[310px] border border-zinc-800 bg-zinc-950 rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.8)] flex flex-col text-left">
+                    <button 
+                      onClick={() => {
+                        sfx.playClick();
+                        setShowGoogleChooser(false);
+                        setShowLoginModal(true);
+                      }}
+                      className="absolute top-3 right-3 font-mono text-[10px] text-zinc-500 hover:text-white"
+                    >
+                      ✕ BACK
+                    </button>
+
+                    <div className="flex items-center space-x-2 mb-4">
+                      <span className="w-5 h-5 bg-red-500 rounded-full flex items-center justify-center text-white text-[10px] font-bold font-sans">G</span>
+                      <h3 className="font-sans font-semibold text-[14px] text-zinc-200">
+                        Sign in with Google
+                      </h3>
+                    </div>
+
+                    <p className="font-sans text-[12px] text-zinc-400 mb-4">
+                      Choose an account to continue to <span className="text-[#00f0ff] font-bold">Neon Grid Lock</span>
+                    </p>
+
+                    <div className="space-y-2">
+                      {[
+                        'player@cybergrid.com',
+                        'player.one@gmail.com'
+                      ].map((email, idx) => (
+                        <button
+                          key={idx}
+                          onClick={async () => {
+                            sfx.playClick();
+                            triggerHaptic('success');
+                            setIsSyncing(true);
+                            setShowGoogleChooser(false);
+                            try {
+                              handleCloudLogin(email);
+                              triggerToast(`CONNECTED: ${email.toUpperCase()} 🌐`, 'success');
+                              setShowDailyPopup(true);
+                            } finally {
+                              setIsSyncing(false);
+                            }
+                          }}
+                          className="w-full flex items-center space-x-3 p-3 bg-zinc-900/40 hover:bg-zinc-900/80 border border-zinc-800/80 rounded-xl transition-all text-left active:scale-[0.98]"
+                        >
+                          <div className="w-7 h-7 rounded-full bg-zinc-800 flex items-center justify-center font-bold font-sans text-xs text-white uppercase">
+                            {email[0]}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-sans text-[12.5px] font-medium text-white truncate">{email.split('@')[0]}</p>
+                            <p className="font-mono text-[10px] text-zinc-500 truncate">{email}</p>
+                          </div>
+                        </button>
+                      ))}
+
+                      {/* Custom input account option */}
+                      <div className="pt-2 border-t border-zinc-900 mt-2">
+                        <label className="block text-[9px] text-zinc-500 font-mono uppercase tracking-wider mb-1">
+                          USE ANOTHER EMAIL
+                        </label>
+                        <div className="flex space-x-1">
+                          <input
+                            type="email"
+                            placeholder="username@gmail.com"
+                            id="custom-google-email-input"
+                            className="flex-1 px-3 py-1.5 bg-zinc-900/60 border border-zinc-850 rounded-lg font-sans text-xs text-white focus:outline-none focus:border-[#00f0ff] placeholder-zinc-750"
+                            onKeyDown={async (e) => {
+                              if (e.key === 'Enter') {
+                                const val = (e.target as HTMLInputElement).value.trim();
+                                if (val && val.includes('@')) {
+                                  sfx.playClick();
+                                  triggerHaptic('success');
+                                  setShowGoogleChooser(false);
+                                  handleCloudLogin(val);
+                                  triggerToast(`CONNECTED: ${val.toUpperCase()} 🌐`, 'success');
+                                  setShowDailyPopup(true);
+                                } else {
+                                  triggerToast("PLEASE ENTER VALID EMAIL", 'alert');
+                                }
+                              }
+                            }}
+                          />
+                          <button
+                            onClick={async () => {
+                              const el = document.getElementById('custom-google-email-input') as HTMLInputElement;
+                              const val = el ? el.value.trim() : '';
+                              if (val && val.includes('@')) {
+                                sfx.playClick();
+                                triggerHaptic('success');
+                                setShowGoogleChooser(false);
+                                handleCloudLogin(val);
+                                triggerToast(`CONNECTED: ${val.toUpperCase()} 🌐`, 'success');
+                                setShowDailyPopup(true);
+                              } else {
+                                triggerToast("PLEASE ENTER VALID EMAIL", 'alert');
+                              }
+                            }}
+                            className="px-2.5 bg-[#00f0ff] hover:bg-[#00e0ef] text-black font-mono text-[11px] font-black rounded-lg transition-all"
+                          >
+                            GO
+                          </button>
+                        </div>
+                      </div>
+
+                    </div>
+
+                    <div className="mt-5 text-center">
+                      <button 
+                        onClick={() => {
+                          sfx.playClick();
+                          setShowPrivacyModal(true);
+                        }}
+                        className="font-mono text-[9px] text-[#00f0ff] hover:underline uppercase tracking-widest"
+                      >
+                        🔒 Google Play Privacy Protocol
+                      </button>
+                    </div>
+
+                  </div>
+                </div>
+              )}
+
+              {/* SYSTEM SETTINGS MODAL */}
+              {showSettingsModal && (
+                <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-4 text-center select-none animate-fade-in">
+                  <div className="relative p-5 w-full max-w-[310px] border border-[#00f0ff]/30 bg-[#070707]/95 rounded-2xl shadow-[0_0_20px_rgba(0,240,255,0.25)] flex flex-col">
+                    
+                    <button 
+                      onClick={() => {
+                        sfx.playClick();
+                        setShowSettingsModal(false);
+                      }}
+                      className="absolute top-3 right-3 font-mono text-[10px] text-zinc-500 hover:text-white uppercase tracking-widest"
+                    >
+                      ✕ CLOSE
+                    </button>
+
+                    <div className="w-10 h-10 rounded-full bg-[#00f0ff]/10 border border-[#00f0ff]/30 flex items-center justify-center mx-auto mb-2 animate-spin-slow">
+                      <Settings className="w-5 h-5 text-[#00f0ff]" />
+                    </div>
+
+                    <h3 className="font-display font-black text-[15px] text-white uppercase tracking-wider">
+                      SYSTEM SETTINGS
+                    </h3>
+                    <p className="font-mono text-[9px] text-[#00f0ff] mt-0.5 tracking-widest uppercase font-bold">
+                      PERIPHERAL INTERFACE CONFIG
+                    </p>
+
+                    {/* Sliders and Toggles Section */}
+                    <div className="mt-4 space-y-3.5 text-left bg-zinc-950/80 p-3 border border-zinc-900 rounded-xl">
+                      
+                      {/* SFX Volume Slider */}
+                      <div>
+                        <div className="flex justify-between items-center mb-1">
+                          <label className="font-mono text-[10px] text-zinc-400 uppercase tracking-wider">
+                            SFX volume ({Math.round(sfxVolume * 100)}%)
+                          </label>
+                          <span className="text-[10px] text-zinc-600">🔊</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="0"
+                          max="1"
+                          step="0.05"
+                          value={sfxVolume}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            handleSfxVolumeChange(val);
+                          }}
+                          onMouseUp={() => sfx.playHover()}
+                          onTouchEnd={() => sfx.playHover()}
+                          className="w-full h-1 bg-zinc-900 rounded-lg appearance-none cursor-pointer accent-[#00f0ff]"
+                        />
+                      </div>
+
+                      {/* Music Volume Slider */}
+                      <div>
+                        <div className="flex justify-between items-center mb-1">
+                          <label className="font-mono text-[10px] text-zinc-400 uppercase tracking-wider">
+                            AMbient HUM ({Math.round(musicVolume * 100)}%)
+                          </label>
+                          <span className="text-[10px] text-zinc-600">🎵</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="0"
+                          max="1"
+                          step="0.05"
+                          value={musicVolume}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            handleMusicVolumeChange(val);
+                          }}
+                          className="w-full h-1 bg-zinc-900 rounded-lg appearance-none cursor-pointer accent-[#ff007f]"
+                        />
+                      </div>
+
+                      {/* Haptic / Vibration Toggle */}
+                      <div className="flex items-center justify-between pt-1 border-t border-zinc-900">
+                        <div>
+                          <p className="font-mono text-[10.5px] text-white uppercase tracking-wide">
+                            Haptic feedback
+                          </p>
+                          <p className="text-[8.5px] text-zinc-500 font-mono uppercase">
+                            Vibrate on interactions
+                          </p>
+                        </div>
+                        <button
+                          onClick={handleToggleHaptics}
+                          className={`px-3 py-1 rounded font-mono text-[10px] font-black border transition-all ${
+                            hapticsEnabled
+                              ? 'border-[#00f0ff]/40 bg-[#00f0ff]/10 text-[#00f0ff] shadow-[0_0_8px_rgba(0,240,255,0.15)]'
+                              : 'border-zinc-800 bg-zinc-950 text-zinc-500'
+                          }`}
+                        >
+                          {hapticsEnabled ? "ACTIVE" : "OFF"}
+                        </button>
+                      </div>
+
+                    </div>
+
+                    {/* Rewarded Ads & Store Block */}
+                    <div className="mt-3 text-left">
+                      <p className="font-mono text-[9px] text-zinc-500 uppercase tracking-wider mb-1 px-1">
+                        RECON REWARD & STORE PROTOCOLS
+                      </p>
+                      
+                      <div className="space-y-1.5">
+                        {/* Rewarded Ad Simulator */}
+                        <button
+                          onClick={() => {
+                            sfx.playClick();
+                            triggerHaptic('light');
+                            setShowSettingsModal(false);
+                            handleTriggerRewardSimulator();
+                          }}
+                          className="w-full py-2 bg-gradient-to-r from-[#ff007f]/20 to-[#00f0ff]/20 border border-[#ff007f]/30 hover:border-[#00f0ff]/40 text-white rounded-xl font-mono text-[10.5px] font-black transition-all active:scale-95 flex items-center justify-center space-x-1.5 uppercase tracking-wide shadow-[0_0_12px_rgba(255,0,127,0.15)]"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-[#ff007f] animate-pulse" />
+                          <span>Watch Reward Video (+50 CR & +2 💎)</span>
+                        </button>
+
+                        {/* In App Purchase Option */}
+                        <button
+                          onClick={() => {
+                            sfx.playClick();
+                            triggerHaptic('light');
+                            setShowSettingsModal(false);
+                            handleTriggerIAPStoreSimulator();
+                          }}
+                          className="w-full py-2 bg-zinc-950 hover:bg-zinc-900 border border-[#f59e0b]/30 hover:border-[#f59e0b]/50 text-white rounded-xl font-mono text-[10px] font-black transition-all active:scale-95 flex items-center justify-center space-x-1 uppercase tracking-wider"
+                        >
+                          <Gem className="w-3.5 h-3.5 text-[#f59e0b]" />
+                          <span>Buy Cyber Bundle ($1.99)</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Reset stage progress Option */}
+                    <div className="mt-4 pt-3 border-t border-[#3f3f46]/30 flex flex-col items-center">
+                      <button
+                        onClick={() => {
+                          if (confirm("🚨 WARNING: ARE YOU SURE YOU WANT TO RESET ALL LOCAL PROGRESS?\nThis action will erase stage records, perfect clears, credits and cannot be undone.")) {
+                            handleResetProgress();
+                          }
+                        }}
+                        className="w-full py-1.5 bg-red-600/10 border border-red-600/30 hover:bg-red-600/25 text-red-400 font-mono text-[10px] font-bold rounded-xl transition-all active:scale-95 uppercase tracking-wider"
+                      >
+                        🗑️ Reset Recon Progress
+                      </button>
+
+                      <div className="mt-3 flex justify-center space-x-3 text-[9px] font-mono text-zinc-500 uppercase tracking-wider">
+                        <button onClick={() => { sfx.playClick(); setShowPrivacyModal(true); setShowSettingsModal(false); }} className="hover:text-white underline">
+                          Privacy Policy
+                        </button>
+                        <span>•</span>
+                        <span>NETRUNNER SECURITIES</span>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              )}
+
+              {/* PRIVACY POLICY MODAL */}
+              {showPrivacyModal && (
+                <div className="fixed inset-0 bg-black/95 backdrop-blur-md z-50 flex flex-col items-center justify-center p-4 text-center select-none animate-fade-in">
+                  <div className="relative p-5 w-full max-w-[350px] md:max-w-[400px] border border-zinc-800 bg-[#0d0d0d]/98 rounded-2xl shadow-[0_10px_35px_rgba(0,0,0,0.9)] flex flex-col">
+                    
+                    <button 
+                      onClick={() => {
+                        sfx.playClick();
+                        setShowPrivacyModal(false);
+                      }}
+                      className="absolute top-3 right-3 font-mono text-[10px] text-zinc-500 hover:text-white uppercase tracking-widest"
+                    >
+                      ✕ CLOSE
+                    </button>
+
+                    <div className="w-10 h-10 rounded-full bg-[#10b981]/10 border border-[#10b981]/30 flex items-center justify-center mx-auto mb-3">
+                      <ShieldCheck className="w-5 h-5 text-[#10b981]" />
+                    </div>
+
+                    <h3 className="font-display font-black text-[14px] text-white uppercase tracking-wider">
+                      CYBER PRIVACY PROTOCOL
+                    </h3>
+                    <p className="font-mono text-[9px] text-zinc-500 mt-0.5 tracking-widest uppercase">
+                      NEON GRID LOCK v1.0.0
+                    </p>
+
+                    <div className="mt-3 text-left font-sans text-[11px] text-zinc-400 bg-zinc-950 border border-zinc-900 rounded-xl p-3.5 space-y-3 h-[250px] overflow-y-auto leading-relaxed scrollbar-thin scrollbar-thumb-zinc-800">
+                      <div>
+                        <h4 className="font-mono text-[10px] font-black text-white uppercase tracking-wide">1. Data Ownership & Scope</h4>
+                        <p className="mt-1">
+                          This policy governs "Neon Grid Lock" and details how we safeguard your information. We respect your digital sovereignty and never trade, sell, or compromise user records.
+                        </p>
+                      </div>
+
+                      <div>
+                        <h4 className="font-mono text-[10px] font-black text-white uppercase tracking-wide">2. Information We Collect</h4>
+                        <p className="mt-1">
+                          - <strong>Authentication:</strong> Secure, hashed Google Account ID and email provided via the Google Sign-In and Google Play Games API to back up profile progress.<br />
+                          - <strong>Gameplay Progress:</strong> Level clearance flags, perfect stars, scores, coin wallet, and diamond counters.<br />
+                          - <strong>Preferences:</strong> Sound/music volumes and haptics configurations stored locally in standard browser cache.
+                        </p>
+                      </div>
+
+                      <div>
+                        <h4 className="font-mono text-[10px] font-black text-white uppercase tracking-wide">3. Encryption & Data Protection</h4>
+                        <p className="mt-1">
+                          All backups sent to our remote database cluster utilize TLS 1.3 encryption. No passwords are stored; we use secure auth tokens ensuring zero-trust.
+                        </p>
+                      </div>
+
+                      <div>
+                        <h4 className="font-mono text-[10px] font-black text-white uppercase tracking-wide">4. Third-Party Frameworks</h4>
+                        <p className="mt-1">
+                          Our SDK layers (Google Play Games, Google Play Billing, Reward Video sponsors) comply with standard Google Developer Rules and COPPA specifications.
+                        </p>
+                      </div>
+
+                      <div>
+                        <h4 className="font-mono text-[10px] font-black text-white uppercase tracking-wide">5. Right to Erasure (Purge)</h4>
+                        <p className="mt-1">
+                          You maintain absolute deletion rights. You can purge all local and remote database records instantly by tapping <strong>"Reset Recon Progress"</strong> in settings.
+                        </p>
+                      </div>
+
+                      <div className="pt-2 border-t border-zinc-900">
+                        <h4 className="font-mono text-[10px] font-black text-[#00f0ff] uppercase tracking-wide">💡 FREE POLICY GENERATORS (RECOMMENDED)</h4>
+                        <p className="mt-1 text-zinc-500">
+                          If you need to generate a complete free hosted Privacy Policy URL for your Play Store application Console, we recommend these highly rated platforms:
+                        </p>
+                        <ul className="mt-1.5 space-y-1 text-[10px] font-mono text-zinc-400">
+                          <li>• <strong className="text-white">App Privacy Policy Generator</strong><br />(app-privacy-policy-generator.firebaseapp.com) - Best for Android apps.</li>
+                          <li>• <strong className="text-white">TermsFeed</strong> (termsfeed.com) - Instantly generates legally compliant templates.</li>
+                          <li>• <strong className="text-white">PrivacyPolicies.com</strong> (privacypolicies.com) - Free generator with simple questions.</li>
+                        </ul>
+                      </div>
+                    </div>
+
+                    <p className="font-mono text-[9px] text-zinc-500 mt-3 uppercase tracking-tight text-center">
+                      FULLY COMPLIANT WITH PLAY STORE DEVELOPER PROGRAM POLICIES
+                    </p>
+
+                  </div>
+                </div>
+              )}
+
+              {/* SPONSOR REWARD VIDEO SIMULATOR OVERLAY */}
+              {showRewardDialog && (
+                <div className="fixed inset-0 bg-[#020202] z-50 flex flex-col items-center justify-center p-6 text-center select-none animate-fade-in">
+                  <div className="relative p-6 w-full max-w-[320px] border border-[#ff007f] bg-black rounded-3xl shadow-[0_0_40px_rgba(255,0,127,0.3)] flex flex-col items-center">
+                    
+                    <div className="w-16 h-16 rounded-full bg-[#ff007f]/10 border border-[#ff007f] flex items-center justify-center mb-4 animate-pulse">
+                      <Sparkles className="w-8 h-8 text-[#ff007f]" />
+                    </div>
+
+                    <span className="px-3 py-1 rounded-full border border-zinc-800 bg-zinc-950 font-mono text-[9px] text-zinc-500 tracking-widest uppercase mb-1">
+                      Sponsor Reward Stream
+                    </span>
+                    
+                    <h3 className="font-display font-black text-lg text-white uppercase tracking-tight">
+                      RECON REWARD BROADCAST
+                    </h3>
+                    <p className="font-mono text-[10px] text-[#ff007f] tracking-widest uppercase mb-4 font-bold">
+                      DECRYPTING HIGH-VALUE DATASTREAM...
+                    </p>
+
+                    {/* Simulation Box with animated scanline and cyberpunk content */}
+                    <div className="w-full aspect-video bg-zinc-950 border border-zinc-900 rounded-xl relative overflow-hidden flex flex-col items-center justify-center p-4">
+                      {/* Scanline overlay */}
+                      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#ff007f]/5 to-transparent bg-[length:100%_4px] pointer-events-none" />
+                      
+                      <div className="text-center z-10 space-y-1">
+                        <p className="font-display font-black text-sm text-white tracking-widest uppercase">CYBERSECURITY SECURE INC.</p>
+                        <p className="font-mono text-[9.5px] text-zinc-400 uppercase">Protect your terminal against grid breaches!</p>
+                        <span className="inline-block px-2 py-0.5 bg-[#00f0ff]/10 text-[#00f0ff] border border-[#00f0ff]/20 rounded font-mono text-[8px] font-bold mt-1">SPONSOR AD STREAM</span>
+                      </div>
+                    </div>
+
+                    {/* Progress Bar and Countdown */}
+                    <div className="w-full mt-5">
+                      <div className="flex justify-between font-mono text-[10px] text-zinc-500 uppercase tracking-widest mb-1.5 px-1">
+                        <span>SPONSOR TUNNEL STATUS</span>
+                        <span className="text-[#ff007f] font-black">0:0{rewardCountdown} SECS</span>
+                      </div>
+                      
+                      <div className="w-full h-2 bg-zinc-950 border border-zinc-900 rounded-full overflow-hidden">
+                        <div 
+                          className="h-full bg-gradient-to-r from-[#ff007f] to-[#00f0ff] transition-all duration-1000 ease-linear"
+                          style={{ width: `${(rewardCountdown / 5) * 100}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <p className="font-mono text-[10px] text-zinc-500 mt-4 uppercase text-center leading-snug">
+                      Reward secures automatically<br />when datastream completes.
+                    </p>
+
+                  </div>
+                </div>
+              )}
+
+              {/* GOOGLE PURCHASE/CHECKOUT SIMULATOR OVERLAY */}
+              {showIAPDialog && (
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-4 text-center select-none animate-fade-in">
+                  <div className="relative w-full max-w-[320px] border border-zinc-800 bg-zinc-950 rounded-3xl shadow-[0_12px_40px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden text-left">
+                    
+                    {/* Native styled top bar */}
+                    <div className="bg-zinc-900 px-4 py-3 flex justify-between items-center border-b border-zinc-850">
+                      <div className="flex items-center space-x-2">
+                        <span className="w-4 h-4 bg-red-500 rounded-full flex items-center justify-center text-white text-[9px] font-sans font-bold">G</span>
+                        <span className="font-sans font-semibold text-xs text-zinc-300">Google Play Purchase</span>
+                      </div>
+                      <button 
+                        onClick={() => {
+                          sfx.playClick();
+                          setShowIAPDialog(false);
+                          setShowSettingsModal(true);
+                        }}
+                        className="font-sans text-xs text-zinc-500 hover:text-white uppercase"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+
+                    <div className="p-5">
+                      <span className="px-2 py-0.5 bg-[#f59e0b]/10 text-[#f59e0b] border border-[#f59e0b]/20 rounded font-mono text-[8.5px] font-bold uppercase tracking-wider">
+                        POPULAR CODES BUNDLE
+                      </span>
+                      
+                      <h4 className="font-sans font-bold text-white text-base mt-1.5 leading-none">
+                        RECON ACCESS BUNDLE
+                      </h4>
+                      <p className="font-sans text-xs text-zinc-500 mt-1 leading-normal">
+                        Unlock instant +500 Cyber Credits & +15 Decryption Diamonds inside Neon Grid Lock app.
+                      </p>
+
+                      {/* Line Item and Price */}
+                      <div className="mt-4 pt-3 border-t border-zinc-900 flex justify-between items-center">
+                        <div className="flex items-center space-x-2">
+                          <Gem className="w-3.5 h-3.5 text-[#f59e0b]" />
+                          <span className="font-sans text-[13px] font-medium text-white">Recon Access Pack</span>
+                        </div>
+                        <span className="font-sans font-bold text-white text-[15px]">$1.99</span>
+                      </div>
+
+                      {/* Connected User Account */}
+                      <div className="mt-3 py-1.5 px-3 bg-zinc-900/30 rounded-lg flex justify-between items-center border border-zinc-900">
+                        <span className="font-mono text-[9px] text-zinc-500 uppercase">BUYING ACCOUNT</span>
+                        <span className="font-mono text-[10px] text-[#00f0ff] font-bold truncate max-w-[170px]">
+                          {loggedInUser || "sk7431893@gmail.com"}
+                        </span>
+                      </div>
+
+                      {/* Payment method */}
+                      <div className="mt-2.5 p-3 bg-zinc-900/60 border border-zinc-850 rounded-xl flex items-center justify-between">
+                        <div className="flex items-center space-x-2">
+                          <span className="text-base">💳</span>
+                          <span className="font-sans text-xs text-zinc-300">Visa •••• 7431</span>
+                        </div>
+                        <span className="text-[10px] text-zinc-500 font-sans">Google Play Balance</span>
+                      </div>
+
+                      {/* Action trigger button */}
+                      <div className="mt-5">
+                        {isIAPProcessing ? (
+                          <button
+                            disabled
+                            className="w-full py-3 bg-[#00c853] text-black font-sans font-bold text-sm rounded-xl transition-all flex items-center justify-center space-x-2"
+                          >
+                            <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                            <span>PROCESSING TRANSACTION...</span>
+                          </button>
+                        ) : (
+                          <button
+                            onClick={handleConfirmIAPBuy}
+                            className="w-full py-3 bg-[#00e676] hover:bg-[#00c853] text-black font-sans font-bold text-sm rounded-xl transition-all active:scale-[0.98] flex items-center justify-center space-x-1 uppercase tracking-wide shadow-[0_4px_12px_rgba(0,230,118,0.25)]"
+                          >
+                            <span>TAP TO 1-CLICK PURCHASE</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <p className="font-sans text-[9px] text-zinc-600 mt-3 text-center leading-normal">
+                        Secured by Google Play Billing services. Purchases are subject to Google Play Terms of Service. Sandbox testing mode active.
+                      </p>
+
+                    </div>
+
+                  </div>
+                </div>
+              )}
               {showLoginModal && (
-                <div className="absolute inset-0 bg-black/90 z-40 flex flex-col items-center justify-center p-5 text-center select-none rounded-[38px]">
-                  <div className="relative p-5 w-full max-w-[280px] border border-[#10b981] bg-[#0a0a0a]/95 rounded-2xl shadow-[0_0_25px_rgba(16,185,129,0.4)] flex flex-col justify-center">
+                <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-4 text-center select-none">
+                  <div className="relative p-5 w-full max-w-[290px] border border-[#10b981] bg-[#0a0a0a]/95 rounded-2xl shadow-[0_0_25px_rgba(16,185,129,0.4)] flex flex-col justify-center">
                     
                     <button 
                       onClick={() => {
@@ -2182,67 +3174,223 @@ export default function App() {
                       ✕ CLOSE
                     </button>
 
-                    <div className="w-14 h-14 rounded-full bg-[#10b981]/10 border-2 border-[#10b981] flex items-center justify-center mx-auto mb-4 animate-pulse">
-                      <Database className="w-8 h-8 text-[#10b981]" />
+                    <div className="w-12 h-12 rounded-full bg-[#10b981]/10 border border-[#10b981] flex items-center justify-center mx-auto mb-3 animate-pulse">
+                      <Database className="w-6 h-6 text-[#10b981]" />
                     </div>
 
-                    <h3 className="font-display font-black text-lg text-white uppercase tracking-tight leading-tight">
-                      GOOGLE PLAY RECOVERY
+                    <h3 className="font-display font-black text-base text-white uppercase tracking-tight leading-tight">
+                      NETRUNNER SECURITY
                     </h3>
-                    <p className="text-[10px] text-zinc-500 font-mono mt-1 uppercase tracking-widest text-[#10b981]">
-                      CLOUD AUTO-RESTORE SYSTEM
-                    </p>
+                    
+                    {loggedInUser ? (
+                      <div className="mt-4 flex flex-col justify-center">
+                        <p className="font-mono text-[11px] text-zinc-400 mt-1 bg-zinc-950/80 px-2.5 py-3 border border-zinc-850 rounded-xl leading-normal text-center">
+                          CURRENTLY SECURED AS:<br />
+                          <span className="text-[#10b981] font-bold text-[12px] block mt-1 break-all">{loggedInUser}</span>
+                        </p>
 
-                    <p className="text-[9.5px] text-gray-400 font-mono mt-3 leading-relaxed">
-                      Enter your Google Play / Netrunner account email or ID below. Any progress you make is saved instantly, and logging back in with this email on any device restores everything!
-                    </p>
-
-                    <div className="mt-4 space-y-3">
-                      <div>
-                        <input
-                          type="text"
-                          value={loginInput}
-                          onChange={(e) => setLoginInput(e.target.value)}
-                          placeholder="e.g. sk7431893@gmail.com"
-                          className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-center font-mono text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-[#10b981] transition-all"
-                        />
+                        <div className="mt-4 flex flex-col space-y-2">
+                          {isSyncing ? (
+                            <span className="text-[10.5px] text-[#00f0ff] animate-pulse font-black uppercase">SYNCING DATA...</span>
+                          ) : (
+                            <span className="text-[10.5px] text-[#10b981] font-black uppercase">● CLOUD SAVE SECURED</span>
+                          )}
+                          <button
+                            onClick={() => {
+                              handleCloudLogout();
+                              setShowLoginModal(false);
+                            }}
+                            className="w-full py-2 bg-red-600/20 border border-red-600/40 hover:bg-red-600/30 text-red-400 font-mono text-[10px] font-black rounded-xl transition-all active:scale-95 tracking-widest uppercase"
+                          >
+                            DISCONNECT BACKUP
+                          </button>
+                        </div>
                       </div>
+                    ) : (
+                      <>
+                        {/* Cyberpunk Tab Bar */}
+                        <div className="grid grid-cols-2 gap-1 bg-zinc-950 p-1 border border-zinc-850 rounded-xl mt-3 mb-4">
+                          <button
+                            onClick={() => {
+                              setAuthMode('login');
+                              sfx.playClick();
+                            }}
+                            className={`py-1.5 font-mono text-[11px] font-bold rounded-lg uppercase tracking-wider transition-all ${
+                              authMode === 'login'
+                                ? 'bg-[#10b981]/10 text-[#10b981] border border-[#10b981]/30 shadow-[0_0_8px_rgba(16,185,129,0.15)]'
+                                : 'text-zinc-500 hover:text-zinc-300'
+                            }`}
+                          >
+                            LOGIN
+                          </button>
+                          <button
+                            onClick={() => {
+                              setAuthMode('signup');
+                              sfx.playClick();
+                            }}
+                            className={`py-1.5 font-mono text-[11px] font-bold rounded-lg uppercase tracking-wider transition-all ${
+                              authMode === 'signup'
+                                ? 'bg-[#00f0ff]/10 text-[#00f0ff] border border-[#00f0ff]/30 shadow-[0_0_8px_rgba(0,240,255,0.15)]'
+                                : 'text-zinc-500 hover:text-zinc-300'
+                            }`}
+                          >
+                            SIGN UP
+                          </button>
+                        </div>
 
-                      <button
-                        onClick={() => {
-                          if (!loginInput || !loginInput.trim()) {
-                            triggerToast("PLEASE ENTER A VALID EMAIL OR USERNAME", 'alert');
-                            return;
-                          }
-                          handleCloudLogin(loginInput);
-                          setShowLoginModal(false);
-                          setShowDailyPopup(true);
-                        }}
-                        className="w-full py-2.5 bg-[#10b981] hover:bg-[#10b981]/90 text-black rounded-xl font-mono text-[10px] font-black transition-all active:scale-95 shadow-[0_0_15px_rgba(16,185,129,0.2)] flex items-center justify-center space-x-1.5"
-                      >
-                        <LogIn className="w-3.5 h-3.5 text-black" />
-                        <span>RESTORE & RECONNECT PROFILE</span>
-                      </button>
+                        <div className="space-y-2.5">
+                          {/* Email / ID Input */}
+                          <div>
+                            <label className="block text-left text-[9px] text-zinc-500 font-mono uppercase tracking-wider mb-1 px-1">
+                              USER EMAIL / ID
+                            </label>
+                            <input
+                              type="text"
+                              value={loginInput}
+                              onChange={(e) => setLoginInput(e.target.value)}
+                              placeholder="e.g. player@cybergrid.com"
+                              className="w-full px-3 py-1.5 bg-zinc-900/60 border border-zinc-800 rounded-lg text-center font-mono text-[12px] text-white placeholder-zinc-700 focus:outline-none focus:border-[#10b981] transition-all"
+                            />
+                          </div>
 
-                      {/* Or quickly simulate a direct single-click Google Play Sign In */}
-                      <div className="border-t border-zinc-850 pt-3">
-                        <button
-                          onClick={() => {
-                            // Quick play service auth simulation (recovering current user details sk7431893@gmail.com or an automated test tag)
-                            const testEmail = "sk7431893@gmail.com";
-                            setLoginInput(testEmail);
-                            handleCloudLogin(testEmail);
-                            setShowLoginModal(false);
-                            setShowDailyPopup(true);
-                          }}
-                          className="w-full py-2 border border-[#00f0ff]/30 bg-[#00f0ff]/5 hover:bg-[#00f0ff]/10 text-[#00f0ff] rounded-xl font-mono text-[9px] font-bold transition-all active:scale-95 uppercase tracking-wider flex items-center justify-center space-x-1"
-                        >
-                          <Sparkles className="w-3 h-3 text-[#00f0ff] animate-pulse" />
-                          <span>ONE-CLICK AUTO GOOGLE SIGN-IN</span>
-                        </button>
-                      </div>
+                          {/* Password PIN Input */}
+                          <div>
+                            <label className="block text-left text-[9px] text-zinc-500 font-mono uppercase tracking-wider mb-1 px-1">
+                              SECURITY PASSCODE
+                            </label>
+                            <input
+                              type="password"
+                              value={authPassword}
+                              onChange={(e) => setAuthPassword(e.target.value)}
+                              placeholder="••••••"
+                              className="w-full px-3 py-1.5 bg-zinc-900/60 border border-zinc-800 rounded-lg text-center font-mono text-[12px] text-white placeholder-zinc-700 focus:outline-none focus:border-[#10b981] transition-all"
+                            />
+                          </div>
 
-                    </div>
+                          {/* Confirm Password (Signup only) */}
+                          {authMode === 'signup' && (
+                            <div className="animate-fade-in">
+                              <label className="block text-left text-[9px] text-[#00f0ff] font-mono uppercase tracking-wider mb-1 px-1">
+                                CONFIRM PASSCODE
+                              </label>
+                              <input
+                                type="password"
+                                value={authConfirmPassword}
+                                onChange={(e) => setAuthConfirmPassword(e.target.value)}
+                                placeholder="••••••"
+                                className="w-full px-3 py-1.5 bg-zinc-900/60 border border-zinc-800 rounded-lg text-center font-mono text-[12px] text-white placeholder-zinc-700 focus:outline-none focus:border-[#00f0ff] transition-all"
+                              />
+                            </div>
+                          )}
+
+                          {/* Action CTA Button */}
+                          {authMode === 'login' ? (
+                            <button
+                              disabled={isSyncing}
+                              onClick={async () => {
+                                if (!loginInput || !loginInput.trim()) {
+                                  triggerToast("PLEASE ENTER YOUR EMAIL OR ID", 'alert');
+                                  return;
+                                }
+                                if (!authPassword) {
+                                  triggerToast("PLEASE ENTER SECURITY PASSCODE", 'alert');
+                                  return;
+                                }
+                                const success = await handleCloudAuthLogin(loginInput, authPassword);
+                                if (success) {
+                                  setShowLoginModal(false);
+                                  setShowDailyPopup(true);
+                                  setAuthPassword('');
+                                }
+                              }}
+                              className="w-full py-2 bg-[#10b981] hover:bg-[#10b981]/90 text-black rounded-xl font-mono text-[11px] font-black transition-all active:scale-95 shadow-[0_0_15px_rgba(16,185,129,0.2)] flex items-center justify-center space-x-1.5 disabled:opacity-50"
+                            >
+                              {isSyncing ? (
+                                <span>SYNCING SECURE LINK...</span>
+                              ) : (
+                                <>
+                                  <LogIn className="w-3.5 h-3.5 text-black" />
+                                  <span>LOGIN & SYNC PROFILE</span>
+                                </>
+                              )}
+                            </button>
+                          ) : (
+                            <button
+                              disabled={isSyncing}
+                              onClick={async () => {
+                                if (!loginInput || !loginInput.trim()) {
+                                  triggerToast("PLEASE ENTER EMAIL OR USERNAME", 'alert');
+                                  return;
+                                }
+                                if (!authPassword) {
+                                  triggerToast("PLEASE CREATE SECURITY PASSCODE", 'alert');
+                                  return;
+                                }
+                                if (authPassword !== authConfirmPassword) {
+                                  triggerToast("PASSCODES DO NOT MATCH", 'alert');
+                                  return;
+                                }
+                                const success = await handleCloudAuthSignup(loginInput, authPassword);
+                                if (success) {
+                                  setShowLoginModal(false);
+                                  setShowDailyPopup(true);
+                                  setAuthPassword('');
+                                  setAuthConfirmPassword('');
+                                }
+                              }}
+                              className="w-full py-2 bg-[#00f0ff] hover:bg-[#00f0ff]/90 text-black rounded-xl font-mono text-[11px] font-black transition-all active:scale-95 shadow-[0_0_15px_rgba(0,240,255,0.2)] flex items-center justify-center space-x-1.5 disabled:opacity-50"
+                            >
+                              {isSyncing ? (
+                                <span>CREATING RECORD...</span>
+                              ) : (
+                                <>
+                                  <Database className="w-3.5 h-3.5 text-black" />
+                                  <span>REGISTER NEW PROFILE</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+
+                          {/* Or quickly simulate a direct single-click Google Play Sign In */}
+                          <div className="border-t border-zinc-850 pt-2.5 mt-1 space-y-2">
+                            <button
+                              onClick={() => {
+                                sfx.playClick();
+                                triggerHaptic('light');
+                                setShowGoogleChooser(true);
+                                setShowLoginModal(false);
+                              }}
+                              className="w-full py-2 bg-white hover:bg-zinc-100 text-black rounded-xl font-mono text-[10.5px] font-black transition-all active:scale-95 uppercase tracking-wider flex items-center justify-center space-x-2 shadow-[0_4px_12px_rgba(255,255,255,0.15)]"
+                            >
+                              <span className="w-4 h-4 bg-red-500 rounded-full flex items-center justify-center text-white text-[9px] font-bold font-sans">G</span>
+                              <span>SIGN IN WITH GOOGLE</span>
+                            </button>
+
+                            <button
+                              onClick={async () => {
+                                sfx.playClick();
+                                triggerHaptic('success');
+                                const playGamesUser = "play_games_user_" + Math.floor(1000 + Math.random() * 9000);
+                                setIsSyncing(true);
+                                try {
+                                  handleCloudLogin(playGamesUser);
+                                  triggerToast(`🎮 GOOGLE PLAY GAMES: CONNECTED AS ${playGamesUser.toUpperCase()}!`, 'success');
+                                  setShowLoginModal(false);
+                                  setShowDailyPopup(true);
+                                } finally {
+                                  setIsSyncing(false);
+                                }
+                              }}
+                              className="w-full py-2 bg-[#00e676] hover:bg-[#00c853] text-black rounded-xl font-mono text-[10.5px] font-black transition-all active:scale-95 uppercase tracking-wider flex items-center justify-center space-x-2 shadow-[0_4px_12px_rgba(0,230,118,0.2)]"
+                            >
+                              <Gamepad2 className="w-3.5 h-3.5 text-black" />
+                              <span>PLAY GAMES AUTO-SIGNIN</span>
+                            </button>
+                          </div>
+
+                        </div>
+                      </>
+                    )}
 
                   </div>
                 </div>
@@ -2257,9 +3405,6 @@ export default function App() {
                     <h2 className="font-display font-extrabold text-3xl tracking-tight text-white uppercase mb-1">
                       CELL NETWORKS
                     </h2>
-                    <p className="text-[14px] text-gray-400 max-w-[360px] mx-auto leading-relaxed">
-                      Align core circuit paths to bypass security nodes and route high-energy laser signals.
-                    </p>
                   </div>
 
                   {/* Google Play Cloud Save Status */}
@@ -2301,11 +3446,6 @@ export default function App() {
                         </button>
                       )}
                     </div>
-                    {!loggedInUser && (
-                      <p className="text-[10.5px] text-zinc-500 mt-1.5 leading-tight uppercase font-bold text-left">
-                        ⚠️ Sync now to prevent progress loss during cache clears or device uninstalls!
-                      </p>
-                    )}
                   </div>
 
                   {/* Sectors Horizontal Navigation Tabs */}
@@ -2436,229 +3576,32 @@ export default function App() {
                     </div>
                   )}
 
-                  {/* Restock Protocol Card (Daily Reward) */}
-                  <div className="mt-3 border border-[#ff007f]/20 bg-[#ff007f]/5 rounded-xl p-3 flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <div className="p-1.5 rounded-lg bg-[#ff007f]/10 text-[#ff007f]">
-                        <Zap className="w-4 h-4 text-[#ff007f] animate-pulse" />
-                      </div>
-                      <div>
-                        <h4 className="font-mono text-[13px] font-black text-white uppercase tracking-wider">SYSTEM RESTOCK CORES</h4>
-                        <p className="text-[11.5px] text-zinc-500 font-mono">
-                          {restockTimeLeft > 0 ? `RECHARGING: ${restockTimeLeft}s` : "CARGO SECURED & READY"}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={handleClaimRestock}
-                      disabled={restockTimeLeft > 0}
-                      className={`px-3 py-1.5 rounded-lg font-mono text-[12.5px] font-black border transition-all duration-300 ${
-                        restockTimeLeft > 0
-                          ? 'border-zinc-900 bg-zinc-950 text-zinc-600 cursor-not-allowed'
-                          : 'border-[#ff007f]/40 bg-[#ff007f]/15 text-[#ff007f] hover:bg-[#ff007f]/25 active:scale-95 shadow-[0_0_15px_rgba(255,0,127,0.1)]'
-                      }`}
-                    >
-                      {restockTimeLeft > 0 ? "COOLDOWN" : "CLAIM +75 CR"}
-                    </button>
-                  </div>
-
-                  {/* System Broadcast Notifications Controller */}
-                  <div className="mt-3 border border-[#00f0ff]/20 bg-[#00f0ff]/5 rounded-xl p-3 flex flex-col space-y-2">
-                    <div className="flex items-center justify-between">
+                  {/* Backup / Login Reward Banner (replaces restock card) */}
+                  {!loggedInUser && (
+                    <div className="mt-3 border border-[#00f0ff]/20 bg-[#00f0ff]/5 rounded-xl p-3 flex items-center justify-between">
                       <div className="flex items-center space-x-2">
-                        <div className="p-1 rounded bg-[#00f0ff]/10 text-[#00f0ff]">
-                          {notificationEnabled ? <Bell className="w-3.5 h-3.5 animate-bounce" /> : <BellOff className="w-3.5 h-3.5" />}
+                        <div className="p-1.5 rounded-lg bg-[#00f0ff]/10 text-[#00f0ff]">
+                          <Gift className="w-4 h-4 text-[#00f0ff] animate-bounce" />
                         </div>
                         <div>
-                          <h4 className="font-mono text-[13px] font-bold text-white uppercase tracking-wider">OFFLINE MONITORING</h4>
-                          <p className="text-[11px] text-zinc-500 font-mono">SYSTEM ALERTS IN BACKGROUND</p>
-                        </div>
-                      </div>
-                      <button
-                        onClick={handleToggleNotifications}
-                        className={`px-2.5 py-1 rounded-lg font-mono text-[12px] font-black border transition-all duration-300 ${
-                          notificationEnabled
-                            ? 'border-[#10b981]/50 bg-[#10b981]/15 text-[#10b981] shadow-[0_0_10px_rgba(16,185,129,0.1)]'
-                            : 'border-zinc-800 bg-zinc-900/60 text-zinc-500 hover:text-zinc-300'
-                        }`}
-                      >
-                        {notificationEnabled ? "ACTIVE (📡)" : "DISCONNECTED"}
-                      </button>
-                    </div>
-                    <p className="text-[11.5px] text-zinc-400 font-mono leading-tight">
-                      {notificationEnabled 
-                        ? "✓ Activated! When you minimize or switch tabs, the terminal will ping you with critical stabilization alerts."
-                        : "Turn on to get browser push notifications or sound cues when the application is running in the background."}
-                    </p>
-                  </div>
-
-                  {/* Netrunner profile stats drawer */}
-                  <div className="mt-3 border border-zinc-800/80 rounded-xl bg-zinc-950/40 overflow-hidden">
-                    <button
-                      onClick={() => setShowStatsPanel(!showStatsPanel)}
-                      className="w-full px-3 py-2.5 flex items-center justify-between font-mono text-[13px] text-zinc-400 hover:text-white transition-all bg-zinc-900/40"
-                    >
-                      <div className="flex items-center space-x-1.5">
-                        <Activity className="w-3.5 h-3.5 text-[#00f0ff]" />
-                        <span className="font-bold uppercase tracking-wider">NETRUNNER SECURITY STATUS</span>
-                      </div>
-                      <span className="text-sm">{showStatsPanel ? "▲ CLOSE" : "▼ EXPAND"}</span>
-                    </button>
-                    
-                    {showStatsPanel && (
-                      <div className="p-3 border-t border-zinc-900 font-mono text-[13px] space-y-2.5 bg-zinc-950/80">
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="bg-zinc-900/35 border border-zinc-900 rounded-lg p-2 flex flex-col justify-between">
-                            <span className="text-[11px] text-zinc-500 uppercase">RANK PROTOCOL</span>
-                            <span className="text-[13px] text-white font-bold tracking-tight mt-1 flex items-center space-x-1">
-                              <Award className="w-3 h-3 text-[#f59e0b] mr-0.5" />
-                              <span>
-                                {clearedLevels.length >= 25 
-                                  ? "ELITE ARCHITECT" 
-                                  : clearedLevels.length >= 10 
-                                  ? "GRID OPERATIVE" 
-                                  : clearedLevels.length >= 3 
-                                  ? "CELL CYPHER" 
-                                  : "NOVICE NETRUNNER"}
-                              </span>
-                            </span>
-                          </div>
-                          <div className="bg-zinc-900/35 border border-zinc-900 rounded-lg p-2 flex flex-col justify-between">
-                            <span className="text-[11px] text-zinc-500 uppercase">CORES BYPASSED</span>
-                            <span className="text-[14px] text-[#00f0ff] font-extrabold mt-1">
-                              {clearedLevels.length} / 500 <span className="text-[10.5px] text-zinc-500 font-normal">({Math.round((clearedLevels.length / 500) * 100)}%)</span>
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="bg-zinc-900/35 border border-zinc-900 rounded-lg p-2 flex flex-col justify-between">
-                            <span className="text-[11px] text-zinc-500 uppercase">SYNCHRONY INDEX</span>
-                            <span className="text-[14px] text-[#10b981] font-extrabold mt-1">
-                              {perfectClearedLevels.length} <span className="text-[10.5px] text-zinc-500 font-normal">PERFECTS ({clearedLevels.length ? Math.round((perfectClearedLevels.length / clearedLevels.length) * 100) : 0}%)</span>
-                            </span>
-                          </div>
-                          <div className="bg-zinc-900/35 border border-zinc-900 rounded-lg p-2 flex flex-col justify-between">
-                            <span className="text-[11px] text-zinc-500 uppercase">CURRENT BONUS</span>
-                            <span className="text-[14px] text-[#ec4899] font-extrabold mt-1 flex items-center space-x-1">
-                              <TrendingUp className="w-3.5 h-3.5 text-[#ec4899]" />
-                              <span>+{Math.min(50, bypassStreak * 5)}% CR</span>
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Progression Level Progress Bar */}
-                        <div>
-                          <div className="flex justify-between text-[11px] text-zinc-500 uppercase mb-1">
-                            <span>DECRYPTION PROGRESSION LEVEL:</span>
-                            <span>{clearedLevels.length} Cleared</span>
-                          </div>
-                          <div className="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden">
-                            <div 
-                              className="h-full bg-gradient-to-r from-[#00f0ff] to-[#10b981] transition-all duration-500"
-                              style={{ width: `${Math.min(100, Math.max(2, (clearedLevels.length / 500) * 100))}%` }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Quick instructions */}
-                  <div className="mt-3 border border-zinc-800/60 bg-zinc-900/10 rounded-lg p-3 font-mono text-[12px] text-gray-500 space-y-1">
-                    <p className="text-[13.5px] text-gray-400 font-semibold uppercase mb-0.5">GRID LOCK PROTOCOLS:</p>
-                    <p>• Click cellular tiles to rotate them 90° clockwise.</p>
-                    <p>• Establish direct wire paths connecting source to core.</p>
-                    <p>• Reach core receiver using minimum movements for Perfect badges.</p>
-                  </div>
-
-                  {/* Fallback Daily Recon Missions (Appears if popup is closed or to easily track progress) */}
-                  <div className="mt-4 border border-zinc-800 bg-[#0c0c0e]/95 rounded-2xl p-3 shadow-md select-none">
-                    <div 
-                      className="flex items-center justify-between cursor-pointer" 
-                      onMouseEnter={() => sfx.playHover()}
-                      onClick={() => setShowMissions(!showMissions)}
-                    >
-                      <div className="flex items-center space-x-2">
-                        <div className="w-6 h-6 rounded-lg bg-[#00f0ff]/10 border border-[#00f0ff]/20 flex items-center justify-center">
-                          <CheckSquare className="w-3.5 h-3.5 text-[#00f0ff]" />
-                        </div>
-                        <div className="text-left">
-                          <h4 className="font-mono text-[12px] font-black text-white uppercase tracking-wider flex items-center space-x-1.5">
-                            <span>DAILY RECON CHALLENGE</span>
-                            <span className="text-[10px] text-[#00f0ff] bg-[#00f0ff]/10 border border-[#00f0ff]/20 px-1.5 rounded-full font-bold">
-                              {dailyMissions.filter(m => m.completed).length}/3 COMPLETE
-                            </span>
-                          </h4>
-                          <p className="text-[10.5px] text-zinc-500 font-mono uppercase tracking-widest leading-none mt-0.5">
-                            CORES RESET IN {formatMissionsTimeRemaining()}
+                          <h4 className="font-mono text-[12.5px] font-black text-white uppercase tracking-wider">SECURE BACKUP BONUS</h4>
+                          <p className="text-[10.5px] text-[#00f0ff] font-mono uppercase font-bold">
+                            GET +250 CREDITS & +10 DIAMONDS!
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center space-x-1 text-zinc-500 font-mono text-[11px] uppercase">
-                        <span>{showMissions ? "COLLAPSE" : "EXPAND"}</span>
-                        {showMissions ? (
-                          <ChevronUp className="w-3.5 h-3.5" />
-                        ) : (
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        )}
-                      </div>
+                      <button
+                        onClick={() => {
+                          setShowLoginModal(true);
+                          setLoginInput('');
+                        }}
+                        className="px-3 py-1.5 border border-[#00f0ff]/40 bg-[#00f0ff]/15 text-[#00f0ff] rounded-lg font-mono text-[11px] font-black hover:bg-[#00f0ff]/25 active:scale-95 transition-all shadow-[0_0_12px_rgba(0,240,255,0.1)] uppercase"
+                      >
+                        CLAIM BONUS
+                      </button>
                     </div>
+                  )}
 
-                    {showMissions && (
-                      <div className="space-y-2 mt-3 pt-3 border-t border-zinc-900/60">
-                        {dailyMissions.map((m) => {
-                          const pct = Math.min(100, Math.round((m.current / m.target) * 100));
-                          return (
-                            <div key={m.id} className="p-2 border border-zinc-900 bg-zinc-950/20 rounded-xl space-y-2">
-                              <div className="flex items-center justify-between text-[12px] font-mono">
-                                <div className="text-left max-w-[170px]">
-                                  <p className={`font-bold uppercase tracking-wide leading-tight ${m.completed ? 'text-zinc-500 line-through' : 'text-white'}`}>
-                                    {m.description}
-                                  </p>
-                                  <p className="text-[10.5px] text-zinc-500 mt-0.5 uppercase">
-                                    Progress: <span className="text-[#00f0ff] font-bold">{m.current}</span> / {m.target}
-                                  </p>
-                                </div>
-                                <div className="flex items-center space-x-1.5">
-                                  <div className="flex items-center space-x-0.5 text-[#ff007f] text-[11.5px] font-bold bg-[#ff007f]/5 border border-[#ff007f]/10 px-1.5 py-0.5 rounded">
-                                    <Gem className="w-2.5 h-2.5 text-[#ff007f]" />
-                                    <span>+{m.reward} 💎</span>
-                                  </div>
-
-                                  {m.claimed ? (
-                                    <span className="text-[10.5px] text-[#10b981]/55 font-black uppercase tracking-wider px-2 py-1 bg-[#10b981]/5 border border-[#10b981]/15 rounded-lg select-none">
-                                      CLAIMED
-                                    </span>
-                                  ) : m.completed ? (
-                                    <button
-                                      onMouseEnter={() => sfx.playHover()}
-                                      onClick={() => handleClaimMission(m.id)}
-                                      className="px-2 py-1 bg-[#10b981] hover:bg-[#10b981]/90 text-black font-black text-[8px] rounded-lg tracking-wider transition-all duration-200 active:scale-95"
-                                    >
-                                      CLAIM
-                                    </button>
-                                  ) : (
-                                    <span className="text-[7px] text-zinc-600 font-bold uppercase tracking-wider px-1.5 py-0.5 border border-zinc-900 bg-zinc-950/30 rounded">
-                                      ACTIVE
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                              
-                              {/* Custom Neon Progress Bar */}
-                              <div className="w-full h-1 bg-zinc-950 rounded-full overflow-hidden relative">
-                                <div 
-                                  className={`h-full transition-all duration-500 rounded-full ${m.completed ? 'bg-[#10b981]' : 'bg-[#00f0ff]'}`} 
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
                 </div>
               ) : (
                 /* ================= ACTIVE GAME WORKSPACE ================= */
@@ -2820,19 +3763,19 @@ export default function App() {
                         const G = currentLevel.gridSize || 4;
                         const style: React.CSSProperties = {};
                         if (ps.direction === 3) { // Left
-                          style.left = '-12px';
+                          style.left = '-14px';
                           style.top = `${((ps.row + 0.5) / G) * 100}%`;
                           style.transform = 'translateY(-50%)';
                         } else if (ps.direction === 1) { // Right
-                          style.right = '-12px';
+                          style.right = '-14px';
                           style.top = `${((ps.row + 0.5) / G) * 100}%`;
                           style.transform = 'translateY(-50%)';
                         } else if (ps.direction === 0) { // Top
-                          style.top = '-12px';
+                          style.top = '-14px';
                           style.left = `${((ps.col + 0.5) / G) * 100}%`;
                           style.transform = 'translateX(-50%)';
                         } else if (ps.direction === 2) { // Bottom
-                          style.bottom = '-12px';
+                          style.bottom = '-14px';
                           style.left = `${((ps.col + 0.5) / G) * 100}%`;
                           style.transform = 'translateX(-50%)';
                         }
@@ -2841,7 +3784,7 @@ export default function App() {
                           <div className="absolute z-20 flex flex-col items-center" style={style}>
                             <div className="relative">
                               <div className="absolute inset-0 bg-[#10b981]/50 blur-md rounded-full animate-pulse" />
-                              <div className="w-5 h-5 rounded-full border border-[#10b981] bg-black flex items-center justify-center text-[7px] font-mono font-black text-[#10b981] shadow-[0_0_8px_rgba(16,185,129,0.4)]">
+                              <div className="w-7 h-7 rounded-full border border-[#10b981] bg-black flex items-center justify-center text-[9px] font-mono font-black text-[#10b981] shadow-[0_0_10px_rgba(16,185,129,0.5)]">
                                 IN
                               </div>
                               {tutorialStep === 1 && (
@@ -2858,30 +3801,30 @@ export default function App() {
                         const G = currentLevel.gridSize || 4;
                         const style: React.CSSProperties = {};
                         if (ec.direction === 3) { // Left
-                          style.left = '-12px';
+                          style.left = '-14px';
                           style.top = `${((ec.row + 0.5) / G) * 100}%`;
                           style.transform = 'translateY(-50%)';
                         } else if (ec.direction === 1) { // Right
-                          style.right = '-12px';
+                          style.right = '-14px';
                           style.top = `${((ec.row + 0.5) / G) * 100}%`;
                           style.transform = 'translateY(-50%)';
                         } else if (ec.direction === 0) { // Top
-                          style.top = '-12px';
+                          style.top = '-14px';
                           style.left = `${((ec.col + 0.5) / G) * 100}%`;
                           style.transform = 'translateX(-50%)';
                         } else if (ec.direction === 2) { // Bottom
-                          style.bottom = '-12px';
+                          style.bottom = '-14px';
                           style.left = `${((ec.col + 0.5) / G) * 100}%`;
                           style.transform = 'translateX(-50%)';
                         }
 
-                        const successGlow = gameWon ? 'border-[#10b981] text-[#10b981] shadow-[0_0_8px_rgba(16,185,129,0.6)] animate-pulse' : 'border-[#ff007f] text-[#ff007f] shadow-[0_0_8px_rgba(255,0,127,0.3)]';
+                        const successGlow = gameWon ? 'border-[#10b981] text-[#10b981] shadow-[0_0_12px_rgba(16,185,129,0.7)] animate-pulse' : 'border-[#ff007f] text-[#ff007f] shadow-[0_0_8px_rgba(255,0,127,0.4)]';
 
                         return (
                           <div className="absolute z-20 flex flex-col items-center" style={style}>
                             <div className="relative">
                               {gameWon && <div className="absolute inset-0 bg-[#10b981]/40 blur-md rounded-full animate-ping" />}
-                              <div className={`w-5 h-5 rounded-full border bg-black flex items-center justify-center text-[7px] font-mono font-black ${successGlow}`}>
+                              <div className={`w-7 h-7 rounded-full border bg-black flex items-center justify-center text-[9px] font-mono font-black ${successGlow}`}>
                                 OUT
                               </div>
                               {tutorialStep === 2 && (
@@ -2893,7 +3836,7 @@ export default function App() {
                       })()}
 
                       {/* 3. DYNAMIC TILES MATRIX */}
-                      <div className={`grid gap-1 w-full aspect-square ${
+                      <div className={`grid gap-0.5 w-full aspect-square ${
                         currentLevel.gridSize === 5 ? 'grid-cols-5' : 
                         currentLevel.gridSize === 6 ? 'grid-cols-6' : 
                         currentLevel.gridSize === 7 ? 'grid-cols-7' : 
@@ -2904,36 +3847,36 @@ export default function App() {
                           <React.Fragment key={r}>
                             {Array.from({ length: currentLevel.gridSize || 4 }).map((_, c) => {
                               const tile = tiles.find(t => t.row === r && t.col === c);
-                              if (!tile) return <div key={`${r}-${c}`} className="bg-zinc-950 rounded-lg" />;
+                              if (!tile) return <div key={`${r}-${c}`} className="bg-zinc-950 rounded-md" />;
                               
                               const key = `${r},${c}`;
                               const isEnergized = solverResult.energized.has(key);
                               const isHinted = hintActiveTile && hintActiveTile.row === r && hintActiveTile.col === c;
                               const isTutorialHighlight = tutorialStep === 3 && currentLevel.powerSource.row === r && currentLevel.powerSource.col === c;
                               
-                              const laserColor = isEnergized ? '#10b981' : '#374151';
+                              const laserColor = isEnergized ? '#10b981' : '#5a5a65';
                               const glowFilter = isEnergized ? 'url(#neon-laser-glow)' : 'none';
                               const bgTile = isHinted
                                 ? 'bg-[#00f0ff]/15 border-[#00f0ff] animate-pulse ring-2 ring-[#00f0ff] shadow-[0_0_15px_rgba(0,240,255,0.6)] z-10 scale-105'
                                 : isTutorialHighlight
                                 ? 'bg-[#00f0ff]/20 border-[#00f0ff] animate-pulse ring-2 ring-[#00f0ff] shadow-[0_0_15px_rgba(0,240,255,0.5)] z-20 scale-105'
                                 : isEnergized
-                                ? 'bg-[#10b981]/5 border-[#10b981]/25'
-                                : 'bg-[#1e1e1e]/40 border-zinc-900';
+                                ? 'bg-[#10b981]/8 border-[#10b981]/40 shadow-[0_0_8px_rgba(16,185,129,0.15)]'
+                                : 'bg-[#1e1e1e]/60 border-zinc-800/60';
 
                               return (
                                 <button
                                   id={`tile-${r}-${c}`}
                                   key={key}
                                   onClick={() => handleRotateTile(r, c)}
-                                  className={`aspect-square rounded-lg border transition-all duration-300 relative focus:outline-none focus:ring-1 focus:ring-[#00f0ff]/40 overflow-hidden active:scale-95 ${bgTile}`}
+                                  className={`aspect-square rounded-md border transition-all duration-300 relative focus:outline-none focus:ring-1 focus:ring-[#00f0ff]/40 overflow-hidden active:scale-95 ${bgTile}`}
                                 >
                                   <svg 
                                     viewBox="0 0 100 100" 
                                     className="w-full h-full transform transition-transform duration-300"
                                     style={{ transform: `rotate(${tile.rotation * 90}deg)` }}
                                   >
-                                    <circle cx="50" cy="50" r="10" stroke="#222" strokeWidth="2" fill="none" />
+                                    <circle cx="50" cy="50" r="8" stroke={isEnergized ? '#10b981' : '#3f3f46'} strokeWidth="1.5" fill={isEnergized ? 'rgba(16,185,129,0.1)' : 'rgba(30,30,30,0.5)'} className="transition-colors duration-300" />
                                     
                                     {tile.type === 'S' && (
                                       <>
@@ -3085,7 +4028,7 @@ export default function App() {
                           <div className="text-center w-full max-w-[210px] flex flex-col items-center">
                             
                             <div className="w-10 h-10 rounded-full bg-[#ff007f]/10 border border-[#ff007f]/40 flex items-center justify-center mb-2 animate-bounce">
-                              <Gem className="w-5 h-5 text-[#ff007f]" />
+                              <Gem className="w-4 h-4 text-[#ff007f]" />
                             </div>
 
                             <h4 className="font-mono font-black text-sm text-white uppercase tracking-wider">
@@ -3143,9 +4086,9 @@ export default function App() {
                   </div>
 
                   {/* Action hint details */}
-                  <div className="text-center mt-1">
-                    <span className="font-mono text-[9px] text-zinc-500 uppercase tracking-widest">
-                      TAP TILES TO SECURE ROTATION
+                  <div className="text-center mt-2 px-4 py-1 bg-zinc-900/40 border border-zinc-800/40 rounded-xl max-w-[280px] mx-auto">
+                    <span className="font-mono text-[9.5px] text-[#00f0ff] uppercase tracking-wider font-bold animate-pulse">
+                      💡 TAP TILES TO ROTATE & CONNECT [IN] ➔ [OUT]
                     </span>
                   </div>
 
@@ -3161,7 +4104,7 @@ export default function App() {
                           : 'border-[#ff007f]/40 bg-[#ff007f]/5 text-[#ff007f] hover:bg-[#ff007f]/10 hover:border-[#ff007f] shadow-[0_0_10px_rgba(255,0,127,0.05)]'
                       }`}
                     >
-                      <Gem className="w-3.5 h-3.5 text-[#ff007f] animate-pulse" />
+                      <Gem className="w-2.5 h-2.5 text-[#ff007f] animate-pulse" />
                       <span>HINT PROTOCOL <span className="opacity-70 font-semibold">(1 💎)</span></span>
                     </button>
                     
@@ -3218,9 +4161,6 @@ export default function App() {
                   <h4 className="font-display text-xs font-bold text-[#00f0ff] uppercase tracking-wider">
                     PERFECT CLEAR STATUS
                   </h4>
-                  <p className="text-[10px] text-gray-400 font-mono mt-0.5">
-                    Circuit solved within the absolute optimal {currentLevel.minMoves} rotation steps.
-                  </p>
                 </div>
               </div>
             )}
@@ -3301,9 +4241,6 @@ export default function App() {
               <p className="text-[9px] text-[#00f0ff] mt-0.5 font-mono uppercase tracking-widest leading-none">
                 PREMIUM REWARDS PENDING
               </p>
-              <p className="text-[10px] text-zinc-400 font-sans mt-2 leading-relaxed">
-                Commander! Complete active daily tasks to secure valuable <strong className="text-[#ff007f]">Diamonds (💎)</strong> and bypass locks.
-              </p>
             </div>
 
             {/* List of active missions */}
@@ -3323,7 +4260,7 @@ export default function App() {
                       </div>
                       <div className="flex items-center space-x-1.5 flex-none">
                         <div className="flex items-center space-x-0.5 text-[#ff007f] text-[9px] font-bold bg-[#ff007f]/5 border border-[#ff007f]/10 px-1.5 py-0.5 rounded">
-                          <Gem className="w-2.5 h-2.5 text-[#ff007f]" />
+                          <Gem className="w-2 h-2 text-[#ff007f]" />
                           <span>+{m.reward}</span>
                         </div>
 

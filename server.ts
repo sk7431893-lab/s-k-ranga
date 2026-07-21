@@ -54,7 +54,58 @@ async function startServer() {
     }
   };
 
-  // 1. GET User Progress
+  // 1. POST Auth Signup
+  app.post("/api/auth/signup", (req, res) => {
+    const { userId, password, progress } = req.body;
+    if (!userId) {
+      return res.status(400).json({ success: false, message: "Missing user ID." });
+    }
+    const db = readDatabase() as any;
+    const normalizedId = userId.trim().toLowerCase();
+
+    if (db[normalizedId]) {
+      return res.status(400).json({ success: false, message: "USER_EXISTS" });
+    }
+
+    db[normalizedId] = {
+      ...progress,
+      _password: password || "",
+      updatedAt: new Date().toISOString()
+    };
+
+    writeDatabase(db);
+    res.json({ success: true, message: "PROFILE_CREATED", progress: db[normalizedId] });
+  });
+
+  // 2. POST Auth Login
+  app.post("/api/auth/login", (req, res) => {
+    const { userId, password } = req.body;
+    if (!userId) {
+      return res.status(400).json({ success: false, message: "Missing user ID." });
+    }
+    const db = readDatabase() as any;
+    const normalizedId = userId.trim().toLowerCase();
+
+    if (!db[normalizedId]) {
+      return res.status(404).json({ success: false, message: "USER_NOT_FOUND" });
+    }
+
+    const userRecord = db[normalizedId];
+    // If the account has a password, verify it
+    if (userRecord._password && userRecord._password !== (password || "")) {
+      return res.status(401).json({ success: false, message: "INVALID_PASSWORD" });
+    }
+
+    // If account has no password yet and they provided one, save it to protect the account
+    if (!userRecord._password && password) {
+      userRecord._password = password;
+      writeDatabase(db);
+    }
+
+    res.json({ success: true, message: "LOGIN_SUCCESS", progress: userRecord });
+  });
+
+  // 3. GET User Progress
   app.get("/api/user-progress/:userId", (req, res) => {
     const { userId } = req.params;
     const db = readDatabase() as any;
@@ -68,7 +119,7 @@ async function startServer() {
     }
   });
 
-  // 2. POST User Progress
+  // 4. POST User Progress (Auto-save)
   app.post("/api/user-progress/:userId", (req, res) => {
     const { userId } = req.params;
     const progress = req.body;
@@ -76,9 +127,13 @@ async function startServer() {
     
     const normalizedId = userId.trim().toLowerCase();
     
+    // Preserve existing _password
+    const existingPassword = db[normalizedId]?._password || "";
+    
     db[normalizedId] = {
       ...db[normalizedId],
       ...progress,
+      _password: existingPassword,
       updatedAt: new Date().toISOString()
     };
     
