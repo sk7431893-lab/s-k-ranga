@@ -1,5 +1,5 @@
 {
-  "id": "app.run.asia_east1.ais_pre_fw5w642wuwhzts45egbvii_706630729458",
+  "id": "neon-grid-lock-pwa",
   "short_name": "NeonGrid",
   "name": "Neon Grid Lock",
   "description": "An immersive 500-level cyberpunk puzzle game featuring progressive grid sizes and dynamic laser network routing.",
@@ -8,10 +8,6 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
   "orientation": "portrait",
   "background_color": "#090d16",
   "theme_color": "#090d16",
@@ -26,19 +22,13 @@
       "src": "/icon-192.png",
       "type": "image/png",
       "sizes": "192x192",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
       "src": "/icon-512.png",
       "type": "image/png",
       "sizes": "512x512",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon-512.png",
-      "type": "image/png",
-      "sizes": "512x512",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ],
   "screenshots": [
@@ -55,20 +45,6 @@
       "type": "image/png",
       "form_factor": "wide",
       "label": "Desktop Gameplay Screen"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Play Game",
-      "short_name": "Play",
-      "description": "Start playing Neon Grid Lock",
-      "url": "/",
-      "icons": [
-        {
-          "src": "/icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
     }
   ]
 }

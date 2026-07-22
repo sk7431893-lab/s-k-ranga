@@ -1,0 +1,10 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/((?!api/|icon-192\\.png|icon-512\\.png|screenshot-mobile\\.png|screenshot-desktop\\.png|manifest\\.json|sw\\.js|logo\\.png|icon\\.svg).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
