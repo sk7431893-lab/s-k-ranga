@@ -1,150 +1,96 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Background Gradients -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0a0f1d" />
+      <stop offset="50%" stop-color="#050811" />
+      <stop offset="100%" stop-color="#0d081a" />
+    </linearGradient>
 
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-    <defs>
-      <!-- Deep Dark Cyber Background -->
-      <radialGradient id="bgGrad" cx="50%" cy="50%" r="75%">
-        <stop offset="0%" stop-color="#0e172a"/>
-        <stop offset="60%" stop-color="#070c18"/>
-        <stop offset="100%" stop-color="#020408"/>
-      </radialGradient>
+    <!-- Metallic Frame Gradient -->
+    <linearGradient id="metalFrame" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00f3ff" />
+      <stop offset="30%" stop-color="#006699" />
+      <stop offset="70%" stop-color="#9900cc" />
+      <stop offset="100%" stop-color="#ff00ea" />
+    </linearGradient>
 
-      <!-- Neon Cyan Glow -->
-      <linearGradient id="cyanGlow" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#00f6ff"/>
-        <stop offset="50%" stop-color="#00b8ff"/>
-        <stop offset="100%" stop-color="#0066ff"/>
-      </linearGradient>
+    <!-- Padlock Body Gradient -->
+    <linearGradient id="lockBody" x1="180" y1="200" x2="332" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b0764" />
+      <stop offset="50%" stop-color="#701a75" />
+      <stop offset="100%" stop-color="#1e1035" />
+    </linearGradient>
 
-      <!-- Electric Magenta Glow -->
-      <linearGradient id="magentaGlow" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#ff00e5"/>
-        <stop offset="50%" stop-color="#d400ff"/>
-        <stop offset="100%" stop-color="#9900ff"/>
-      </linearGradient>
+    <!-- Neon Glow Filters -->
+    <filter id="cyanGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
 
-      <!-- Metallic Lock Body -->
-      <linearGradient id="metalBody" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#3b1f5c"/>
-        <stop offset="30%" stop-color="#211238"/>
-        <stop offset="70%" stop-color="#140b24"/>
-        <stop offset="100%" stop-color="#2d1348"/>
-      </linearGradient>
+    <filter id="pinkGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
 
-      <!-- Glow Filters -->
-      <filter id="cyanFilter" x="-40%" y="-40%" width="180%" height="180%">
-        <feGaussianBlur stdDeviation="16" result="blur1"/>
-        <feGaussianBlur stdDeviation="6" result="blur2"/>
-        <feMerge>
-          <feMergeNode in="blur1"/>
-          <feMergeNode in="blur2"/>
-          <feMergeNode in="SourceGraphic"/>
-        </feMerge>
-      </filter>
+    <!-- Carbon Fiber Pattern -->
+    <pattern id="carbon" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#080c16" />
+      <polygon points="0,0 4,0 0,4" fill="#111827" />
+      <polygon points="4,4 8,4 4,8" fill="#111827" />
+      <polygon points="4,0 8,0 8,4" fill="#1e293b" />
+      <polygon points="0,4 4,4 0,8" fill="#1e293b" />
+    </pattern>
+  </defs>
 
-      <filter id="magentaFilter" x="-40%" y="-40%" width="180%" height="180%">
-        <feGaussianBlur stdDeviation="20" result="blur1"/>
-        <feGaussianBlur stdDeviation="8" result="blur2"/>
-        <feMerge>
-          <feMergeNode in="blur1"/>
-          <feMergeNode in="blur2"/>
-          <feMergeNode in="SourceGraphic"/>
-        </feMerge>
-      </filter>
+  <!-- Outer Rounded Square Frame -->
+  <rect x="16" y="16" width="480" height="480" rx="72" fill="url(#carbon)" stroke="url(#metalFrame)" stroke-width="8" />
+  <rect x="24" y="24" width="464" height="464" rx="64" fill="none" stroke="#00f3ff" stroke-width="2" stroke-opacity="0.6" filter="url(#cyanGlow)" />
 
-      <!-- Carbon Fiber Texture Pattern -->
-      <pattern id="carbon" width="16" height="16" patternUnits="userSpaceOnUse">
-        <rect width="16" height="16" fill="#060a14"/>
-        <polygon points="0,0 8,0 0,8" fill="#0e172e"/>
-        <polygon points="8,8 16,8 8,16" fill="#0e172e"/>
-        <polygon points="8,0 16,0 16,8" fill="#04070e"/>
-        <polygon points="0,8 8,8 0,16" fill="#04070e"/>
-      </pattern>
-    </defs>
+  <!-- Corner Tech Accents -->
+  <path d="M 40 100 L 100 40" stroke="#00f3ff" stroke-width="4" stroke-linecap="round" filter="url(#cyanGlow)" />
+  <path d="M 472 100 L 412 40" stroke="#00f3ff" stroke-width="4" stroke-linecap="round" filter="url(#cyanGlow)" />
+  <path d="M 40 412 L 100 472" stroke="#ff00ea" stroke-width="4" stroke-linecap="round" filter="url(#pinkGlow)" />
+  <path d="M 472 412 L 412 472" stroke="#ff00ea" stroke-width="4" stroke-linecap="round" filter="url(#pinkGlow)" />
 
-    <!-- Outer App Icon Frame (Squircle) -->
-    <rect x="32" y="32" width="960" height="960" rx="180" fill="url(#bgGrad)"/>
-    <rect x="32" y="32" width="960" height="960" rx="180" fill="url(#carbon)" opacity="0.85"/>
+  <!-- Octagonal / Radial Circuit Lines -->
+  <g stroke="#00f3ff" stroke-width="3" fill="none" opacity="0.85" filter="url(#cyanGlow)">
+    <!-- Octagon Ring -->
+    <polygon points="170,80 342,80 432,170 432,342 342,432 170,432 80,342 80,170" stroke="#00e5ff" stroke-width="2.5" stroke-dasharray="12, 6" />
     
-    <!-- Outer Neon Cyan Bezel -->
-    <rect x="40" y="40" width="944" height="944" rx="172" fill="none" stroke="url(#cyanGlow)" stroke-width="12" filter="url(#cyanFilter)"/>
-    <rect x="52" y="52" width="920" height="920" rx="160" fill="none" stroke="#00f6ff" stroke-width="4" opacity="0.9"/>
+    <!-- Crosshairs -->
+    <line x1="40" y1="256" x2="170" y2="256" />
+    <line x1="342" y1="256" x2="472" y2="256" />
+    <line x1="256" y1="40" x2="256" y2="150" />
+    <line x1="256" y1="362" x2="256" y2="472" />
 
-    <!-- Corner Metallic Plates -->
-    <path d="M 120 40 L 220 40 L 40 220 L 40 120 Z" fill="#111c33" stroke="#00f6ff" stroke-width="3"/>
-    <path d="M 904 40 L 804 40 L 984 220 L 984 120 Z" fill="#111c33" stroke="#00f6ff" stroke-width="3"/>
-    <path d="M 120 984 L 220 984 L 40 804 L 40 904 Z" fill="#111c33" stroke="#00f6ff" stroke-width="3"/>
-    <path d="M 904 984 L 804 984 L 984 804 L 984 904 Z" fill="#111c33" stroke="#00f6ff" stroke-width="3"/>
+    <!-- Circuit Paths & Nodes -->
+    <path d="M 120 170 L 180 170 L 210 200" />
+    <circle cx="120" cy="170" r="4" fill="#00f3ff" />
+    
+    <path d="M 392 170 L 332 170 L 302 200" />
+    <circle cx="392" cy="170" r="4" fill="#00f3ff" />
 
-    <!-- Octagonal Cyber Circuit Background Ring & Lines -->
-    <g filter="url(#cyanFilter)">
-      <!-- Main Octagon Ring -->
-      <polygon points="512,140 770,246 876,504 770,762 512,868 254,762 148,504 254,246" fill="none" stroke="url(#cyanGlow)" stroke-width="8"/>
-      <polygon points="512,180 740,274 834,504 740,734 512,828 284,734 190,504 284,274" fill="none" stroke="#00f6ff" stroke-width="4" stroke-dasharray="24,12"/>
+    <path d="M 120 342 L 180 342 L 210 312" />
+    <circle cx="120" cy="342" r="4" fill="#00f3ff" />
 
-      <!-- Cross Axials -->
-      <line x1="512" y1="60" x2="512" y2="960" stroke="url(#cyanGlow)" stroke-width="6"/>
-      <line x1="60" y1="512" x2="962" y2="512" stroke="url(#cyanGlow)" stroke-width="6"/>
+    <path d="M 392 342 L 332 342 L 302 312" />
+    <circle cx="392" cy="342" r="4" fill="#00f3ff" />
+  </g>
 
-      <!-- Circuit Traces & Nodes -->
-      <path d="M 254 246 L 360 246 L 400 286 L 400 400" fill="none" stroke="#00f6ff" stroke-width="6"/>
-      <circle cx="400" cy="400" r="10" fill="#00f6ff"/>
+  <!-- Padlock Shackle (Glowing Pink/Magenta) -->
+  <path d="M 196 210 V 150 C 196 110, 316 110, 316 150 V 210" fill="none" stroke="#f43f5e" stroke-width="28" stroke-linecap="round" filter="url(#pinkGlow)" />
+  <path d="M 196 210 V 150 C 196 110, 316 110, 316 150 V 210" fill="none" stroke="#ff70a6" stroke-width="16" stroke-linecap="round" />
+  <path d="M 196 210 V 150 C 196 110, 316 110, 316 150 V 210" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" />
 
-      <path d="M 770 246 L 664 246 L 624 286 L 624 400" fill="none" stroke="#00f6ff" stroke-width="6"/>
-      <circle cx="624" cy="400" r="10" fill="#00f6ff"/>
+  <!-- Padlock Main Body -->
+  <rect x="170" y="200" width="172" height="160" rx="28" fill="url(#lockBody)" stroke="#d946ef" stroke-width="6" filter="url(#pinkGlow)" />
+  <rect x="180" y="210" width="152" height="140" rx="20" fill="none" stroke="#a855f7" stroke-width="2" stroke-dasharray="8, 4" />
 
-      <path d="M 254 762 L 360 762 L 400 722 L 400 624" fill="none" stroke="#00f6ff" stroke-width="6"/>
-      <circle cx="400" cy="624" r="10" fill="#00f6ff"/>
-
-      <path d="M 770 762 L 664 762 L 624 722 L 624 624" fill="none" stroke="#00f6ff" stroke-width="6"/>
-      <circle cx="624" cy="624" r="10" fill="#00f6ff"/>
-
-      <!-- Peripheral Nodes -->
-      <circle cx="512" cy="140" r="12" fill="#00f6ff"/>
-      <circle cx="770" cy="246" r="12" fill="#00f6ff"/>
-      <circle cx="876" cy="504" r="12" fill="#00f6ff"/>
-      <circle cx="770" cy="762" r="12" fill="#00f6ff"/>
-      <circle cx="512" cy="868" r="12" fill="#00f6ff"/>
-      <circle cx="254" cy="762" r="12" fill="#00f6ff"/>
-      <circle cx="148" cy="504" r="12" fill="#00f6ff"/>
-      <circle cx="254" cy="246" r="12" fill="#00f6ff"/>
-    </g>
-
-    <!-- CENTER CYBERPADLOCK (ELECTRIC MAGENTA / PURPLE) -->
-    <g filter="url(#magentaFilter)">
-      <!-- Padlock Shackle Arc -->
-      <path d="M 372 450 V 330 C 372 250 430 190 512 190 C 594 190 652 250 652 330 V 450" fill="none" stroke="url(#magentaGlow)" stroke-width="48" stroke-linecap="round"/>
-      <path d="M 372 450 V 330 C 372 250 430 190 512 190 C 594 190 652 250 652 330 V 450" fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round"/>
-
-      <!-- Electric Plasma Arcs on Shackle -->
-      <path d="M 400 300 Q 420 280 440 310 T 480 260 T 520 280" fill="none" stroke="#ff00e5" stroke-width="6"/>
-      <path d="M 540 250 Q 580 230 600 280 T 630 320" fill="none" stroke="#00f6ff" stroke-width="6"/>
-
-      <!-- Heavy Metallic Lock Body -->
-      <rect x="330" y="420" width="364" height="340" rx="44" fill="url(#metalBody)" stroke="url(#magentaGlow)" stroke-width="16"/>
-      <rect x="350" y="440" width="324" height="300" rx="32" fill="none" stroke="#ff00e5" stroke-width="6" opacity="0.8"/>
-
-      <!-- Armor Plates / Corner Bolts -->
-      <polygon points="330,420 400,420 330,490" fill="#ff00e5" opacity="0.6"/>
-      <polygon points="694,420 624,420 694,490" fill="#ff00e5" opacity="0.6"/>
-      <polygon points="330,760 400,760 330,690" fill="#ff00e5" opacity="0.6"/>
-      <polygon points="694,760 624,760 694,690" fill="#ff00e5" opacity="0.6"/>
-
-      <circle cx="370" cy="460" r="10" fill="#ffffff"/>
-      <circle cx="654" cy="460" r="10" fill="#ffffff"/>
-      <circle cx="370" cy="720" r="10" fill="#ffffff"/>
-      <circle cx="654" cy="720" r="10" fill="#ffffff"/>
-
-      <!-- Central Digital Screen / Lock Core -->
-      <circle cx="512" cy="590" r="100" fill="#0a0518" stroke="url(#magentaGlow)" stroke-width="12"/>
-      <circle cx="512" cy="590" r="82" fill="none" stroke="#00f6ff" stroke-width="4" stroke-dasharray="16,8"/>
-
-      <!-- Binary Data Ring -->
-      <text x="512" y="535" font-family="monospace" font-size="20" font-weight="bold" fill="#00f6ff" text-anchor="middle">10101</text>
-      <text x="512" y="655" font-family="monospace" font-size="20" font-weight="bold" fill="#00f6ff" text-anchor="middle">01010</text>
-
-      <!-- Keyhole Icon in Center -->
-      <path d="M 512 550 C 496 550 484 562 484 578 C 484 588 490 596 498 601 L 492 630 C 491 635 495 640 500 640 H 524 C 529 640 533 635 532 630 L 526 601 C 534 596 540 588 540 578 C 540 562 528 550 512 550 Z" fill="url(#magentaGlow)"/>
-      <circle cx="512" cy="578" r="8" fill="#ffffff"/>
-    </g>
-  </svg>
+  <!-- Lock Core Dial & Keyhole -->
+  <circle cx="256" cy="270" r="38" fill="#1e0a2a" stroke="#ff00ea" stroke-width="4" filter="url(#pinkGlow)" />
+  <circle cx="256" cy="270" r="26" fill="none" stroke="#00f3ff" stroke-width="3" stroke-dasharray="6, 3" />
   
+  <!-- Keyhole Glow -->
+  <path d="M 256 256 A 10 10 0 0 1 262 274 L 265 288 H 247 L 250 274 A 10 10 0 0 1 256 256 Z" fill="#ffffff" filter="url(#pinkGlow)" />
+</svg>
