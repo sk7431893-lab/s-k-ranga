@@ -1,96 +1,43 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <!-- Background Gradients -->
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0a0f1d" />
-      <stop offset="50%" stop-color="#050811" />
-      <stop offset="100%" stop-color="#0d081a" />
-    </linearGradient>
-
-    <!-- Metallic Frame Gradient -->
-    <linearGradient id="metalFrame" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#00f3ff" />
-      <stop offset="30%" stop-color="#006699" />
-      <stop offset="70%" stop-color="#9900cc" />
-      <stop offset="100%" stop-color="#ff00ea" />
-    </linearGradient>
-
-    <!-- Padlock Body Gradient -->
-    <linearGradient id="lockBody" x1="180" y1="200" x2="332" y2="400" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#3b0764" />
-      <stop offset="50%" stop-color="#701a75" />
-      <stop offset="100%" stop-color="#1e1035" />
-    </linearGradient>
-
-    <!-- Neon Glow Filters -->
-    <filter id="cyanGlow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="6" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-
-    <filter id="pinkGlow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="10" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-
-    <!-- Carbon Fiber Pattern -->
-    <pattern id="carbon" width="8" height="8" patternUnits="userSpaceOnUse">
-      <rect width="8" height="8" fill="#080c16" />
-      <polygon points="0,0 4,0 0,4" fill="#111827" />
-      <polygon points="4,4 8,4 4,8" fill="#111827" />
-      <polygon points="4,0 8,0 8,4" fill="#1e293b" />
-      <polygon points="0,4 4,4 0,8" fill="#1e293b" />
-    </pattern>
-  </defs>
-
-  <!-- Outer Rounded Square Frame -->
-  <rect x="16" y="16" width="480" height="480" rx="72" fill="url(#carbon)" stroke="url(#metalFrame)" stroke-width="8" />
-  <rect x="24" y="24" width="464" height="464" rx="64" fill="none" stroke="#00f3ff" stroke-width="2" stroke-opacity="0.6" filter="url(#cyanGlow)" />
-
-  <!-- Corner Tech Accents -->
-  <path d="M 40 100 L 100 40" stroke="#00f3ff" stroke-width="4" stroke-linecap="round" filter="url(#cyanGlow)" />
-  <path d="M 472 100 L 412 40" stroke="#00f3ff" stroke-width="4" stroke-linecap="round" filter="url(#cyanGlow)" />
-  <path d="M 40 412 L 100 472" stroke="#ff00ea" stroke-width="4" stroke-linecap="round" filter="url(#pinkGlow)" />
-  <path d="M 472 412 L 412 472" stroke="#ff00ea" stroke-width="4" stroke-linecap="round" filter="url(#pinkGlow)" />
-
-  <!-- Octagonal / Radial Circuit Lines -->
-  <g stroke="#00f3ff" stroke-width="3" fill="none" opacity="0.85" filter="url(#cyanGlow)">
-    <!-- Octagon Ring -->
-    <polygon points="170,80 342,80 432,170 432,342 342,432 170,432 80,342 80,170" stroke="#00e5ff" stroke-width="2.5" stroke-dasharray="12, 6" />
-    
-    <!-- Crosshairs -->
-    <line x1="40" y1="256" x2="170" y2="256" />
-    <line x1="342" y1="256" x2="472" y2="256" />
-    <line x1="256" y1="40" x2="256" y2="150" />
-    <line x1="256" y1="362" x2="256" y2="472" />
-
-    <!-- Circuit Paths & Nodes -->
-    <path d="M 120 170 L 180 170 L 210 200" />
-    <circle cx="120" cy="170" r="4" fill="#00f3ff" />
-    
-    <path d="M 392 170 L 332 170 L 302 200" />
-    <circle cx="392" cy="170" r="4" fill="#00f3ff" />
-
-    <path d="M 120 342 L 180 342 L 210 312" />
-    <circle cx="120" cy="342" r="4" fill="#00f3ff" />
-
-    <path d="M 392 342 L 332 342 L 302 312" />
-    <circle cx="392" cy="342" r="4" fill="#00f3ff" />
-  </g>
-
-  <!-- Padlock Shackle (Glowing Pink/Magenta) -->
-  <path d="M 196 210 V 150 C 196 110, 316 110, 316 150 V 210" fill="none" stroke="#f43f5e" stroke-width="28" stroke-linecap="round" filter="url(#pinkGlow)" />
-  <path d="M 196 210 V 150 C 196 110, 316 110, 316 150 V 210" fill="none" stroke="#ff70a6" stroke-width="16" stroke-linecap="round" />
-  <path d="M 196 210 V 150 C 196 110, 316 110, 316 150 V 210" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" />
-
-  <!-- Padlock Main Body -->
-  <rect x="170" y="200" width="172" height="160" rx="28" fill="url(#lockBody)" stroke="#d946ef" stroke-width="6" filter="url(#pinkGlow)" />
-  <rect x="180" y="210" width="152" height="140" rx="20" fill="none" stroke="#a855f7" stroke-width="2" stroke-dasharray="8, 4" />
-
-  <!-- Lock Core Dial & Keyhole -->
-  <circle cx="256" cy="270" r="38" fill="#1e0a2a" stroke="#ff00ea" stroke-width="4" filter="url(#pinkGlow)" />
-  <circle cx="256" cy="270" r="26" fill="none" stroke="#00f3ff" stroke-width="3" stroke-dasharray="6, 3" />
-  
-  <!-- Keyhole Glow -->
-  <path d="M 256 256 A 10 10 0 0 1 262 274 L 265 288 H 247 L 250 274 A 10 10 0 0 1 256 256 Z" fill="#ffffff" filter="url(#pinkGlow)" />
-</svg>
+    <rect width="512" height="512" fill="#090d16" />
+    <defs>
+      <linearGradient id="bgGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#0a0f1d" />
+        <stop offset="50%" stop-color="#050811" />
+        <stop offset="100%" stop-color="#0d081a" />
+      </linearGradient>
+      <linearGradient id="metalFrame" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#00f3ff" />
+        <stop offset="30%" stop-color="#006699" />
+        <stop offset="70%" stop-color="#9900cc" />
+        <stop offset="100%" stop-color="#ff00ea" />
+      </linearGradient>
+      <linearGradient id="lockBody" x1="180" y1="200" x2="332" y2="400" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#3b0764" />
+        <stop offset="50%" stop-color="#701a75" />
+        <stop offset="100%" stop-color="#1e1035" />
+      </linearGradient>
+      <filter id="cyanGlow">
+        <feGaussianBlur stdDeviation="6" result="blur" />
+        <feComposite in="SourceGraphic" in2="blur" operator="over" />
+      </filter>
+      <filter id="pinkGlow">
+        <feGaussianBlur stdDeviation="10" result="blur" />
+        <feComposite in="SourceGraphic" in2="blur" operator="over" />
+      </filter>
+    </defs>
+    <rect x="16" y="16" width="480" height="480" rx="72" fill="url(#bgGrad)" stroke="url(#metalFrame)" stroke-width="8" />
+    <rect x="24" y="24" width="464" height="464" rx="64" fill="none" stroke="#00f3ff" stroke-width="2" filter="url(#cyanGlow)" />
+    <g stroke="#00f3ff" stroke-width="3" fill="none" filter="url(#cyanGlow)">
+      <polygon points="170,80 342,80 432,170 432,342 342,432 170,432 80,342 80,170" stroke="#00e5ff" stroke-width="2.5" stroke-dasharray="12, 6" />
+      <line x1="40" y1="256" x2="170" y2="256" />
+      <line x1="342" y1="256" x2="472" y2="256" />
+      <line x1="256" y1="40" x2="256" y2="150" />
+      <line x1="256" y1="362" x2="256" y2="472" />
+    </g>
+    <path d="M 196 210 V 150 C 196 110, 316 110, 316 150 V 210" fill="none" stroke="#f43f5e" stroke-width="28" stroke-linecap="round" filter="url(#pinkGlow)" />
+    <path d="M 196 210 V 150 C 196 110, 316 110, 316 150 V 210" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" />
+    <rect x="170" y="200" width="172" height="160" rx="28" fill="url(#lockBody)" stroke="#d946ef" stroke-width="6" filter="url(#pinkGlow)" />
+    <circle cx="256" cy="270" r="38" fill="#1e0a2a" stroke="#ff00ea" stroke-width="4" filter="url(#pinkGlow)" />
+    <path d="M 256 256 A 10 10 0 0 1 262 274 L 265 288 H 247 L 250 274 A 10 10 0 0 1 256 256 Z" fill="#ffffff" filter="url(#pinkGlow)" />
+  </svg>
