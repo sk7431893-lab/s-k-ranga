@@ -1,4 +1,4 @@
-package com.example.neongridlock
+package com.neongridlock
 
 import android.content.Context
 import android.os.Bundle
