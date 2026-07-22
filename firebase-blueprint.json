@@ -1,0 +1,31 @@
+{
+  "entities": {
+    "users": {
+      "title": "User Profiles",
+      "description": "Player progress, high scores, and level achievements.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "unlockedLevels": { "type": "array", "items": { "type": "string" } },
+        "perfectClearedLevels": { "type": "array", "items": { "type": "string" } },
+        "totalStars": { "type": "number" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId"]
+    },
+    "leaderboard": {
+      "title": "Leaderboard Entries",
+      "description": "Global leaderboard entries for level completions.",
+      "type": "object",
+      "properties": {
+        "playerName": { "type": "string" },
+        "levelId": { "type": "string" },
+        "moves": { "type": "number" },
+        "timeInSeconds": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["playerName", "levelId", "moves"]
+    }
+  }
+}

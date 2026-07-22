@@ -141,6 +141,23 @@ async function startServer() {
     res.json({ success: true, message: "Progress synchronized with server database." });
   });
 
+  // Explicitly serve /public and /dist assets with CORS headers for PWA / Bubblewrap builders
+  const publicPath = path.join(process.cwd(), 'public');
+  const distPath = path.join(process.cwd(), 'dist');
+
+  const setStaticHeaders = (res: express.Response, filePath: string) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "*");
+    if (filePath.endsWith('.png')) res.setHeader("Content-Type", "image/png");
+    if (filePath.endsWith('.jpg') || filePath.endsWith('.jpeg')) res.setHeader("Content-Type", "image/jpeg");
+    if (filePath.endsWith('.svg')) res.setHeader("Content-Type", "image/svg+xml");
+    if (filePath.endsWith('.json')) res.setHeader("Content-Type", "application/json; charset=utf-8");
+  };
+
+  app.use(express.static(publicPath, { maxAge: '1d', setHeaders: setStaticHeaders }));
+  app.use(express.static(distPath, { maxAge: '1d', setHeaders: setStaticHeaders }));
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
@@ -149,9 +166,13 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req, res) => {
+    // SPA Fallback: only serve index.html for non-asset routes
+    app.get('*', (req, res, next) => {
+      // Don't fall back to index.html for image/json static file requests
+      if (req.path.match(/\.(png|jpg|jpeg|svg|ico|webp|json|css|js|woff2?)$/i)) {
+        res.status(404).send('Asset not found');
+        return;
+      }
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

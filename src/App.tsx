@@ -2399,9 +2399,9 @@ export default function App() {
         
         {/* Unified Game Header */}
         <header className="border-b border-zinc-900/80 bg-[#161618]/95 backdrop-blur-md px-4 py-3 flex items-center justify-between z-30 sticky top-0 select-none">
-          <div className="flex items-center space-x-2">
-            <div className="bg-gradient-to-tr from-[#00f0ff] to-[#10b981] p-1.5 rounded-lg shadow-[0_0_10px_rgba(0,240,255,0.2)]">
-              <Cpu className="w-4 h-4 text-black" />
+          <div className="flex items-center space-x-2.5">
+            <div className="p-0.5 rounded-lg border border-[#00f0ff]/50 bg-black/60 shadow-[0_0_12px_rgba(0,240,255,0.4)] overflow-hidden w-8 h-8 flex items-center justify-center flex-shrink-0">
+              <img src="/logo.png" alt="Neon Grid Lock Logo" className="w-full h-full object-cover rounded" />
             </div>
             <div>
               <h1 className="font-display font-black text-sm md:text-base tracking-wider text-[#00f0ff] glow-cyan leading-none">
